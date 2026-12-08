@@ -133,7 +133,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
  </div>
 </div>
 <div id="cloudBar" style="position:sticky;top:0;z-index:999;background:#e8f0e8;padding:7px 12px;display:none;align-items:center;justify-content:space-between;gap:8px;font-size:12px"><button id="cloudMenuButton" class="btn light" style="margin:0;padding:5px 10px;font-size:20px" aria-label="旅程管理">☰</button><span id="cloudInfo" style="flex:1">旅程共編中</span><button id="cloudLogout" class="btn light" style="margin:0;padding:5px 10px">登出</button></div>
-<div id="cloudDrawer" style="display:none;position:fixed;inset:0;z-index:100000;background:#0005"><div style="background:#fffdf9;width:min(360px,88vw);height:100%;padding:20px;box-sizing:border-box;overflow:auto;box-shadow:4px 0 20px #0002"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">旅程管理</h3><button id="cloudDrawerClose" class="btn light" style="margin:0">關閉</button></div><p id="cloudDrawerUser" style="font-size:12px;color:#777;word-break:break-all"></p><div id="cloudTripList"></div><hr><label>加入共編旅程 ID</label><input id="cloudJoinId" placeholder="旅程 UUID"><button id="cloudJoinButton" class="btn" style="width:100%">加入旅程</button><button id="cloudCreateButton" class="btn light" style="width:100%">建立新旅程</button><div id="cloudAdminSection" style="display:none"><hr><h3>管理員後台</h3><button id="cloudAdminRefresh" class="btn light" style="width:100%">查看待核准帳號</button><div id="cloudAdminList"></div></div></div></div>
+<div id="cloudDrawer" style="display:none;position:fixed;inset:0;z-index:100000;background:#0005"><div style="background:#fffdf9;width:min(360px,88vw);height:100%;padding:20px;box-sizing:border-box;overflow:auto;box-shadow:4px 0 20px #0002"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">旅程管理</h3><button id="cloudDrawerClose" class="btn light" style="margin:0">關閉</button></div><p id="cloudDrawerUser" style="font-size:12px;color:#777;word-break:break-all"></p><div id="cloudTripList"></div><div style="display:none"><label>加入共編旅程 ID</label><input id="cloudJoinId" placeholder="旅程 UUID"><button id="cloudJoinButton" class="btn" style="width:100%">加入旅程</button></div><button id="cloudCreateButton" class="btn light" style="width:100%">建立新旅程</button><div id="cloudShareSection" style="display:none"><hr><h3>目前旅程分享管理</h3><div id="cloudShareTripTitle" style="font-size:13px;color:#777;margin-bottom:8px"></div><div id="cloudShareOwnerTools" style="display:none"><label for="cloudInviteEmail">邀請 User（Email）</label><input id="cloudInviteEmail" type="email" placeholder="name@example.com"><button id="cloudInviteSend" class="btn" style="width:100%">送出邀請</button></div><h4 style="margin:12px 0 6px">旅程成員</h4><div id="cloudMembersList"></div><h4 style="margin:12px 0 6px">待處理邀請</h4><div id="cloudOutgoingInvites"></div></div><div id="cloudIncomingSection"><hr><h3>收到的旅程邀請</h3><div id="cloudIncomingInvites"></div></div><div id="cloudAdminSection" style="display:none"><hr><h3>管理員後台</h3><button id="cloudAdminRefresh" class="btn light" style="width:100%">查看待核准帳號</button><div id="cloudAdminList"></div></div></div></div>
 <div class="wrap">
 <header><span class="snow s1">❄</span><span class="snow s2">✦</span><span class="snow s3">❄</span>
 <div class="kicker">OSAKA · CHRISTMAS TRIP</div><h1>旅行小帳本</h1><p class="sub">把旅途中的每一筆，暖暖地記下來。</p></header>
@@ -305,7 +305,7 @@ async function loadCloudState(){
 async function cloudCheckProfile(){const {data,error}=await sb.from('profiles').select('id,display_name,approval_status,account_status,role').eq('id',cloudUser.id).single();if(error)throw error;cloudProfile=data;if(data.approval_status!=='approved'||data.account_status!=='active')throw new Error('帳號尚未核准或已停用。請管理員更新 profiles 狀態。');}
 async function cloudFetchTrips(){
  const {data:owned,error:e1}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,user_id,created_at').eq('user_id',cloudUser.id);if(e1)throw e1;
- const {data:members,error:e2}=await sb.from('trip_members').select('trip_id,joined_at').eq('user_id',cloudUser.id);if(e2)throw e2;
+ const {data:members,error:e2}=await sb.from('trip_members').select('trip_id,joined_at,member_role').eq('user_id',cloudUser.id);if(e2)throw e2;
  let shared=[];if(members?.length){const ids=members.map(m=>m.trip_id);const {data,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,user_id,created_at').in('id',ids);if(error)throw error;shared=data||[];}
  const byId=new Map();[...(owned||[]),...shared].forEach(t=>byId.set(t.id,t));return [...byId.values()].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
 }
@@ -318,10 +318,45 @@ async function cloudSetTrip(id){
 }
 async function cloudRefreshDrawer(){
  const trips=await cloudFetchTrips();const list=$('cloudTripList');list.innerHTML='';
- if(!trips.length)list.innerHTML='<p style="font-size:13px;color:#777">目前沒有旅程，請建立或加入旅程。</p>';
- trips.forEach(t=>{const b=document.createElement('button');b.className='btn light';b.style.cssText='width:100%;margin:6px 0;text-align:left';b.textContent=(t.trip_name||'未命名旅程')+(t.id===cloudTripId?' ✓':'');b.onclick=async()=>{try{await cloudSetTrip(t.id);$('cloudDrawer').style.display='none';}catch(e){cloudMessage(e.message||String(e));}};list.appendChild(b);});
+ if(!trips.length)list.innerHTML='<p style="font-size:13px;color:#777">目前沒有旅程，請建立或接受邀請。</p>';
+ trips.forEach(t=>{const b=document.createElement('button');b.className='btn light';b.style.cssText='width:100%;margin:6px 0;text-align:left';b.textContent=(t.trip_name||'未命名旅程')+(t.id===cloudTripId?' ✓':'');b.onclick=async()=>{try{await cloudSetTrip(t.id);await cloudRefreshDrawer();}catch(e){cloudMessage(e.message||String(e));}};list.appendChild(b);});
  $('cloudDrawerUser').textContent=cloudUser.email||'';$('cloudAdminSection').style.display=cloudProfile?.role==='admin'?'block':'none';
+ await cloudRefreshShareManager();
 }
+async function cloudRefreshShareManager(){
+ const share=$('cloudShareSection');share.style.display=cloudTripId?'block':'none';
+ if(cloudTripId){
+  const owner=cloudTrip?.user_id===cloudUser.id;
+  $('cloudShareOwnerTools').style.display=owner?'block':'none';
+  $('cloudShareTripTitle').textContent=(cloudTrip?.trip_name||'目前旅程')+(owner?'（Owner）':'（Editor）');
+  const {data:members,error}=await sb.from('trip_members').select('user_id,member_role,joined_at').eq('trip_id',cloudTripId).order('joined_at');if(error)throw error;
+  const box=$('cloudMembersList');box.innerHTML='';
+  if(!members?.length)box.innerHTML='<p style="font-size:12px;color:#777">尚無成員資料。</p>';
+  for(const m of (members||[])){
+   const row=document.createElement('div');row.style.cssText='border:1px solid #e5e0d8;border-radius:9px;padding:8px;margin:6px 0;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px';
+   const label=document.createElement('span');label.textContent=(m.user_id===cloudUser.id?'你':m.user_id)+' · '+(m.member_role==='owner'?'Owner':'Editor');row.appendChild(label);
+   if(owner&&m.member_role!=='owner'&&m.user_id!==cloudUser.id){const btn=document.createElement('button');btn.className='btn red';btn.style.cssText='margin:0;padding:4px 7px;font-size:11px';btn.textContent='移除';btn.onclick=async()=>{if(!confirm('確定移除此旅程成員？移除後對方將無法存取此旅程。'))return;try{const {error}=await sb.from('trip_members').delete().eq('trip_id',cloudTripId).eq('user_id',m.user_id);if(error)throw error;await cloudRefreshShareManager();cloudMessage('已移除旅程成員。',true);}catch(e){cloudMessage(e.message||String(e));}};row.appendChild(btn);}
+   box.appendChild(row);
+  }
+  const {data:out,error:oe}=await sb.from('trip_invitations').select('id,invited_email,status,created_at').eq('trip_id',cloudTripId).eq('status','pending').order('created_at',{ascending:false});if(oe)throw oe;
+  const outbox=$('cloudOutgoingInvites');outbox.innerHTML='';
+  if(owner&&out?.length){out.forEach(inv=>{const row=document.createElement('div');row.style.cssText='border:1px solid #e5e0d8;border-radius:9px;padding:8px;margin:6px 0;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px';const txt=document.createElement('span');txt.textContent=inv.invited_email+' · 待接受';row.appendChild(txt);const btn=document.createElement('button');btn.className='btn light';btn.style.cssText='margin:0;padding:4px 7px;font-size:11px';btn.textContent='取消邀請';btn.onclick=async()=>{try{const {error}=await sb.from('trip_invitations').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('id',inv.id).eq('status','pending');if(error)throw error;await cloudRefreshShareManager();cloudMessage('已取消邀請。',true);}catch(e){cloudMessage(e.message||String(e));}};row.appendChild(btn);outbox.appendChild(row);});}
+  else outbox.innerHTML='<p style="font-size:12px;color:#777">沒有待處理的邀請。</p>';
+ }
+ const {data:incoming,error:ie}=await sb.from('trip_invitations').select('id,trip_id,invited_email,status,created_at').eq('status','pending').ilike('invited_email',cloudUser.email||'').order('created_at',{ascending:false});if(ie)throw ie;
+ const incomingBox=$('cloudIncomingInvites');incomingBox.innerHTML='';
+ if(!incoming?.length){incomingBox.innerHTML='<p style="font-size:12px;color:#777">目前沒有收到的邀請。</p>';return;}
+ for(const inv of incoming){
+  const {data:trip,error:te}=await sb.from('trips').select('id,trip_name').eq('id',inv.trip_id).maybeSingle();if(te)throw te;
+  const row=document.createElement('div');row.style.cssText='border:1px solid #e5e0d8;border-radius:9px;padding:8px;margin:6px 0;font-size:12px';
+  const txt=document.createElement('div');txt.textContent=(trip?.trip_name||'旅程邀請')+' · '+inv.invited_email;row.appendChild(txt);
+  const accept=document.createElement('button');accept.className='btn';accept.style.cssText='margin:6px 4px 0 0;padding:4px 7px;font-size:11px';accept.textContent='接受';accept.onclick=async()=>{try{const {error}=await sb.rpc('accept_trip_invitation',{p_invitation_id:inv.id});if(error)throw error;await cloudRefreshDrawer();cloudMessage('已接受邀請並加入旅程。',true);}catch(e){cloudMessage(e.message||String(e));}};
+  const reject=document.createElement('button');reject.className='btn light';reject.style.cssText='margin:6px 0 0;padding:4px 7px;font-size:11px';reject.textContent='拒絕';reject.onclick=async()=>{try{const {error}=await sb.from('trip_invitations').update({status:'rejected',updated_at:new Date().toISOString()}).eq('id',inv.id).eq('status','pending');if(error)throw error;await cloudRefreshDrawer();cloudMessage('已拒絕邀請。',true);}catch(e){cloudMessage(e.message||String(e));}};
+  row.append(accept,reject);incomingBox.appendChild(row);
+ }
+}
+$('cloudInviteSend').onclick=async()=>{try{if(cloudTrip?.user_id!==cloudUser.id)throw Error('只有 Owner 可以邀請成員。');const email=$('cloudInviteEmail').value.trim().toLowerCase();if(!validEmail(email))throw Error('請輸入有效的 Email。');if(email===String(cloudUser.email||'').toLowerCase())throw Error('不能邀請自己的帳號。');const {data:existing,error:checkError}=await sb.from('trip_invitations').select('id,status').eq('trip_id',cloudTripId).ilike('invited_email',email).eq('status','pending').limit(1);if(checkError)throw checkError;if(existing?.length)throw Error('此 Email 已有待處理邀請。');const {error}=await sb.from('trip_invitations').insert({trip_id:cloudTripId,invited_email:email,invited_by:cloudUser.id,status:'pending'});if(error)throw error;$('cloudInviteEmail').value='';await cloudRefreshShareManager();cloudMessage('邀請已建立。對方登入後可在「收到的旅程邀請」接受。',true);}catch(e){cloudMessage(e.message||String(e));}};
+
 async function cloudAuthReady(session){
  if(!session){cloudUser=null;cloudProfile=null;cloudTripId=null;$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';return;}
  cloudUser=session.user;
