@@ -216,7 +216,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
 <section id="wallet" class="panel">
 <div class="card"><div class="head"><h2>🎄 共同旅遊錢包</h2><span class="pill">兩人共同使用</span></div>
-<div class="summary"><div class="stat"><small>日圓公費餘額</small><strong id="walletJPY">¥0</strong></div></div>
+<div class="summary"><div class="stat"><small id="walletCurrencyLabel">JPY 公費餘額</small><strong id="walletJPY">¥0</strong></div></div>
 <hr><h3>投入公費</h3>
 <form id="fundForm" class="grid"><div class="full"><label>日期</label><div class="segment three quick-date" id="fundDateQuick"><button type="button" class="active" data-value="today">今天</button><button type="button" data-value="yesterday">昨天</button><button type="button" data-value="custom">其它</button></div><input id="fDate" class="custom-date hide" type="date" required></div><div class="full"><label>投入人</label>
 <div class="fund-choice-row">
@@ -227,7 +227,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 </div>
 </div>
 <p class="note" id="jointHint">選擇一個頭像代表投入人，或選擇共同投入，系統會將金額平均分到兩人名下。</p>
-</div><div><label>金額</label><input id="fAmount" type="number" min="0.01" step="any" required></div><div><label>幣別</label><input id="fCurrency" value="日圓" disabled aria-label="公費固定使用日圓"></div><button class="btn wide full" type="submit">＋ 投入公費</button></form>
+</div><div><label>金額</label><input id="fAmount" type="number" min="0.01" step="any" required></div><div><label>幣別</label><input id="fCurrency" value="JPY" disabled aria-label="公費使用旅程主幣別"></div><button class="btn wide full" type="submit">＋ 投入公費</button></form>
 <p class="note">公費支付的消費會自動從對應幣別的錢包扣除；公費不足時仍可記錄，但餘額會顯示負數提醒補款。</p>
 </div>
 <div class="card"><div class="head"><h2>公費收支紀錄</h2></div>
@@ -330,7 +330,7 @@ async function cloudFetchCurrencies(){
 function currencyLabel(c){return c.code;}
 function currencySelectOptions(select,selected){
  select.innerHTML='';
- currencyCatalog.forEach(c=>{const opt=document.createElement('option');opt.value=c.code;opt.textContent=currencyLabel(c);select.appendChild(opt);});
+ currencyCatalog.forEach(c=>{const opt=document.createElement('option');opt.value=c.code;opt.textContent=`${c.name} (${c.code})`;select.appendChild(opt);});
  if(selected&&currencyCatalog.some(c=>c.code===selected))select.value=selected;
 }
 async function cloudRenderCurrencyButtons(primary,secondary){
@@ -488,7 +488,9 @@ function syncLiveRecord(id,kind,data){
  if(i>=0)list[i]=clone(data);
 }
 function addOfficial(kind,data){state.archives.push({id:data.id,kind,data:clone(data),createdAt:data.createdAt||new Date().toISOString()});logAction('新增',kind==='fund'?'公費投入':'消費',data)}
-function walletBalance(){return funds().reduce((s,x)=>s+Number(x.amount||0),0)-expenses().filter(x=>x.source==='wallet').reduce((s,x)=>s+Number(x.amount||0),0)}
+function walletCurrency(){return cloudTrip?.base_currency||'JPY'}
+function walletMoney(n,c=walletCurrency()){if(c==='JPY'||c==='TWD')return fmt(n,c);try{return new Intl.NumberFormat('zh-TW',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n||0));}catch(e){return c+' '+Number(n||0).toLocaleString('zh-TW',{maximumFractionDigits:2});}}
+function walletBalance(){const c=walletCurrency();return funds().filter(x=>(x.currency||'JPY')===c).reduce((s,x)=>s+Number(x.amount||0),0)-expenses().filter(x=>x.source==='wallet'&&(x.currency||'JPY')===c).reduce((s,x)=>s+Number(x.amount||0),0)}
 
 ['eDate','fDate'].forEach(id=>{if($(id))$(id).value=today()});
 const PREF_KEY='travel_ledger_entry_preferences_v1';
@@ -567,7 +569,7 @@ $('expenseForm').onsubmit=e=>{
 $('fundForm').onsubmit=e=>{
  e.preventDefault();const amount=Number($('fAmount').value);if(!(amount>0))return;const date=$('fDate').value,createdAt=new Date().toISOString();
  const people=jointFund?['夏鼠','夏安']:[fundPayer],each=jointFund?amount/2:amount;
- people.forEach(person=>{const record={id:crypto.randomUUID(),date,payer:person,amount:each,currency:'JPY',joint:jointFund,groupAmount:jointFund?amount:undefined,createdAt};state.funds.push(clone(record));addOfficial('fund',record)});
+ people.forEach(person=>{const record={id:crypto.randomUUID(),date,payer:person,amount:each,currency:(cloudTrip?.base_currency||'JPY'),joint:jointFund,groupAmount:jointFund?amount:undefined,createdAt};state.funds.push(clone(record));addOfficial('fund',record)});
  save();$('fAmount').value='';render();
 };
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
@@ -727,13 +729,15 @@ function renderDetailList(){
  $('expenseList').innerHTML=(body||'<div class="empty">目前沒有明細</div>')+totalHtml;
 }
 function render(){
- $('walletJPY').textContent=fmt(walletBalance(),'JPY');$('walletJPY').style.color=walletBalance()<0?'#a83b3b':'';
- const inflows=funds().map(f=>({id:f.id,date:f.date,createdAt:f.createdAt,kind:'in',name:'公費投入',detail:`投入人 ${avatar(f.payer)}`,amount:Number(f.amount||0)}));
- const outflows=expenses().filter(x=>x.source==='wallet').map(x=>({id:x.id,date:x.date,createdAt:x.createdAt,kind:'out',name:x.name||x.type||'公費支出',detail:`公費支付${x.meal?' · '+esc(x.meal):''}`,amount:Number(x.amount||0)}));
+ const wc=walletCurrency(),wb=walletBalance();
+ $('walletCurrencyLabel').textContent=wc+' 公費餘額';$('fCurrency').value=wc;
+ $('walletJPY').textContent=walletMoney(wb,wc);$('walletJPY').style.color=wb<0?'#a83b3b':'';
+ const inflows=funds().filter(f=>(f.currency||'JPY')===wc).map(f=>({id:f.id,date:f.date,createdAt:f.createdAt,kind:'in',name:'公費投入',detail:`投入人 ${avatar(f.payer)}`,amount:Number(f.amount||0)}));
+ const outflows=expenses().filter(x=>x.source==='wallet'&&(x.currency||'JPY')===wc).map(x=>({id:x.id,date:x.date,createdAt:x.createdAt,kind:'out',name:x.name||x.type||'公費支出',detail:`公費支付${x.meal?' · '+esc(x.meal):''}`,amount:Number(x.amount||0)}));
  const cashflows=[...inflows,...outflows].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
  const totalIn=inflows.reduce((n,x)=>n+x.amount,0),totalOut=outflows.reduce((n,x)=>n+x.amount,0);
- $('walletFlowSummary').innerHTML=`<div class="wallet-flow-totals"><span>累計收入 <b>${fmt(totalIn,'JPY')}</b></span><span>累計支出 <b>${fmt(totalOut,'JPY')}</b></span></div>`;
- $('fundList').innerHTML=cashflows.length?cashflows.map(x=>`<div class="item"><div class="date"><b>${Number((x.date||'').slice(8,10))||'—'}</b><small>${Number((x.date||'').slice(5,7))||''}月</small></div><div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${esc(x.date||'')}${timeText(x.createdAt)?' '+timeText(x.createdAt):''} · ${x.detail}</div></div><div class="amt ${x.kind==='in'?'cash-in':'cash-out'}">${x.kind==='in'?'+':'−'}${fmt(x.amount,'JPY')}</div></div>`).join(''):'<div class="empty">目前沒有公費收支紀錄</div>';
+ $('walletFlowSummary').innerHTML=`<div class="wallet-flow-totals"><span>累計收入 <b>${walletMoney(totalIn,wc)}</b></span><span>累計支出 <b>${walletMoney(totalOut,wc)}</b></span></div>`;
+ $('fundList').innerHTML=cashflows.length?cashflows.map(x=>`<div class="item"><div class="date"><b>${Number((x.date||'').slice(8,10))||'—'}</b><small>${Number((x.date||'').slice(5,7))||''}月</small></div><div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${esc(x.date||'')}${timeText(x.createdAt)?' '+timeText(x.createdAt):''} · ${x.detail}</div></div><div class="amt ${x.kind==='in'?'cash-in':'cash-out'}">${x.kind==='in'?'+':'−'}${walletMoney(x.amount,wc)}</div></div>`).join(''):'<div class="empty">目前沒有公費收支紀錄</div>';
  renderDetailList();
  renderOverview();renderSettlement();renderOfficialList();renderAudit();
 }
