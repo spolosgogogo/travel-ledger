@@ -122,6 +122,16 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .custom-date{margin-top:8px}
 \n</style></head>
 <body>
+<div id="cloudCreateTripModal" style="display:none;position:fixed;inset:0;z-index:100001;background:#0006;align-items:center;justify-content:center;padding:16px">
+ <div style="background:#fffdf9;width:min(420px,94vw);padding:20px;border-radius:16px;box-shadow:0 8px 30px #0003">
+  <h3 style="margin-top:0">建立新旅程</h3>
+  <label for="cloudNewTripName">旅程名稱</label><input id="cloudNewTripName" maxlength="100" placeholder="例如：日本大阪旅行">
+  <label for="cloudPrimaryCurrency">主幣別</label><select id="cloudPrimaryCurrency" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:12px"></select>
+  <label for="cloudSecondaryCurrency">副幣別</label><select id="cloudSecondaryCurrency" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:12px"></select>
+  <p style="font-size:12px;color:#777">主、副幣別分開記帳，不會自動換算匯率；兩者不可相同。</p>
+  <div style="display:flex;gap:8px"><button id="cloudCreateTripConfirm" class="btn" style="flex:1">建立旅程</button><button id="cloudCreateTripCancel" class="btn light" style="flex:1">取消</button></div>
+ </div>
+</div>
 <div id="cloudGate" style="position:fixed;inset:0;z-index:99999;background:#f8f3eced;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto">
  <div style="max-width:520px;width:100%;background:#fffdf9;border:1px solid #e9dfd3;border-radius:18px;padding:20px;box-shadow:0 8px 26px #49351b12">
   <h2 style="margin:0 0 8px">旅行小帳本｜登入</h2><p style="font-size:13px;color:#7b827a;line-height:1.6">使用 Email 登入或建立帳號。核准後即可進入旅程共編。</p>
@@ -133,7 +143,16 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
  </div>
 </div>
 <div id="cloudBar" style="position:sticky;top:0;z-index:999;background:#e8f0e8;padding:7px 12px;display:none;align-items:center;justify-content:space-between;gap:8px;font-size:12px"><button id="cloudMenuButton" class="btn light" style="margin:0;padding:5px 10px;font-size:20px" aria-label="旅程管理">☰</button><span id="cloudInfo" style="flex:1">旅程共編中</span><button id="cloudLogout" class="btn light" style="margin:0;padding:5px 10px">登出</button></div>
-<div id="cloudDrawer" style="display:none;position:fixed;inset:0;z-index:100000;background:#0005"><div style="background:#fffdf9;width:min(360px,88vw);height:100%;padding:20px;box-sizing:border-box;overflow:auto;box-shadow:4px 0 20px #0002"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">旅程管理</h3><button id="cloudDrawerClose" class="btn light" style="margin:0">關閉</button></div><p id="cloudDrawerUser" style="font-size:12px;color:#777;word-break:break-all"></p><div id="cloudTripList"></div><div style="display:none"><label>加入共編旅程 ID</label><input id="cloudJoinId" placeholder="旅程 UUID"><button id="cloudJoinButton" class="btn" style="width:100%">加入旅程</button></div><button id="cloudCreateButton" class="btn light" style="width:100%">建立新旅程</button><div id="cloudShareSection" style="display:none"><hr><h3>目前旅程分享管理</h3><div id="cloudShareTripTitle" style="font-size:13px;color:#777;margin-bottom:8px"></div><div id="cloudShareOwnerTools" style="display:none"><label for="cloudInviteEmail">邀請 User（Email）</label><input id="cloudInviteEmail" type="email" placeholder="name@example.com"><button id="cloudInviteSend" class="btn" style="width:100%">送出邀請</button></div><h4 style="margin:12px 0 6px">旅程成員</h4><div id="cloudMembersList"></div><h4 style="margin:12px 0 6px">待處理邀請</h4><div id="cloudOutgoingInvites"></div></div><div id="cloudIncomingSection"><hr><h3>收到的旅程邀請</h3><div id="cloudIncomingInvites"></div></div><div id="cloudAdminSection" style="display:none"><hr><h3>管理員後台</h3><button id="cloudAdminRefresh" class="btn light" style="width:100%">查看待核准帳號</button><div id="cloudAdminList"></div></div></div></div>
+<div id="cloudDrawer" style="display:none;position:fixed;inset:0;z-index:100000;background:#0005"><div style="background:#fffdf9;width:min(360px,88vw);height:100%;padding:20px;box-sizing:border-box;overflow:auto;box-shadow:4px 0 20px #0002"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">旅程管理</h3><button id="cloudDrawerClose" class="btn light" style="margin:0">關閉</button></div><p id="cloudDrawerUser" style="font-size:12px;color:#777;word-break:break-all"></p><div id="cloudTripList"></div><div style="display:none"><label>加入共編旅程 ID</label><input id="cloudJoinId" placeholder="旅程 UUID"><button id="cloudJoinButton" class="btn" style="width:100%">加入旅程</button></div><button id="cloudCreateButton" class="btn light" style="width:100%">建立新旅程</button><div id="cloudShareSection" style="display:none"><hr><h3>目前旅程分享管理</h3><div id="cloudShareTripTitle" style="font-size:13px;color:#777;margin-bottom:8px"></div><div id="cloudShareOwnerTools" style="display:none"><label for="cloudInviteEmail">邀請 User（Email）</label><input id="cloudInviteEmail" type="email" placeholder="name@example.com"><button id="cloudInviteSend" class="btn" style="width:100%">送出邀請</button></div><h4 style="margin:12px 0 6px">旅程成員</h4><div id="cloudMembersList"></div><h4 style="margin:12px 0 6px">待處理邀請</h4><div id="cloudOutgoingInvites"></div></div><div id="cloudIncomingSection"><hr><h3>收到的旅程邀請</h3><div id="cloudIncomingInvites"></div></div><div id="cloudAdminSection" style="display:none"><hr><h3>管理員後台</h3><button id="cloudAdminRefresh" class="btn light" style="width:100%">查看待核准帳號</button><div id="cloudAdminList"></div><hr><h4>幣別主檔管理</h4>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+<input id="currencyNewCode" maxlength="3" placeholder="代碼，例如 CHF" style="text-transform:uppercase">
+<input id="currencyNewName" maxlength="30" placeholder="名稱，例如 瑞士法郎">
+<input id="currencyNewSymbol" maxlength="5" placeholder="符號，例如 CHF">
+<input id="currencyNewFlag" maxlength="8" placeholder="國旗，例如 🇨🇭">
+</div>
+<button id="currencyAddButton" class="btn" style="width:100%;margin-top:8px">新增幣別</button>
+<div id="currencyAdminList"></div>
+</div></div></div>
 <div class="wrap">
 <header><span class="snow s1">❄</span><span class="snow s2">✦</span><span class="snow s3">❄</span>
 <div class="kicker">OSAKA · CHRISTMAS TRIP</div><h1>旅行小帳本</h1><p class="sub">把旅途中的每一筆，暖暖地記下來。</p></header>
@@ -303,6 +322,28 @@ async function loadCloudState(){
  localStorage.setItem(KEY,JSON.stringify(state));render();}finally{cloudLoadGuard=false;}
 }
 async function cloudCheckProfile(){const {data,error}=await sb.from('profiles').select('id,display_name,approval_status,account_status,role').eq('id',cloudUser.id).single();if(error)throw error;cloudProfile=data;if(data.approval_status!=='approved'||data.account_status!=='active')throw new Error('帳號尚未核准或已停用。請管理員更新 profiles 狀態。');}
+let currencyCatalog=[];
+async function cloudFetchCurrencies(){
+ const {data,error}=await sb.from('currencies').select('code,name,symbol,flag,is_active,sort_order').eq('is_active',true).order('sort_order',{ascending:true}).order('code',{ascending:true});
+ if(error)throw error;currencyCatalog=data||[];return currencyCatalog;
+}
+function currencyLabel(c){return `${c.flag||''} ${c.name||c.code} (${c.code})`.trim();}
+function currencySelectOptions(select,selected){
+ select.innerHTML='';
+ currencyCatalog.forEach(c=>{const opt=document.createElement('option');opt.value=c.code;opt.textContent=currencyLabel(c);select.appendChild(opt);});
+ if(selected&&currencyCatalog.some(c=>c.code===selected))select.value=selected;
+}
+async function cloudRenderCurrencyButtons(primary,secondary){
+ const all=await cloudFetchCurrencies();
+ const map=new Map(all.map(c=>[c.code,c]));
+ [primary,secondary].forEach((code,i)=>{
+  const seg=document.querySelectorAll('#currencySeg button')[i];
+  const over=document.querySelectorAll('#overviewCurrency button')[i];
+  if(seg){seg.dataset.value=code;seg.textContent=map.has(code)?currencyLabel(map.get(code)):code;}
+  if(over){over.dataset.value=code;over.textContent=code;}
+ });
+ setActive('currencySeg',entryCurrency);setActive('overviewCurrency',overviewCurrencyValue);
+}
 async function cloudFetchTrips(){
  const {data:owned,error:e1}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,user_id,created_at').eq('user_id',cloudUser.id);if(e1)throw e1;
  const {data:members,error:e2}=await sb.from('trip_members').select('trip_id,joined_at,member_role').eq('user_id',cloudUser.id);if(e2)throw e2;
@@ -314,10 +355,7 @@ async function cloudSetTrip(id){
  cloudTrip=trip;cloudTripId=id;cloudRecordId=null;
 const primary=trip.base_currency||'JPY',secondary=trip.secondary_currency||(primary==='JPY'?'TWD':'JPY');
 entryCurrency=primary;overviewCurrencyValue=primary;
-const currencyNames={JPY:'日圓',TWD:'台幣'};
-document.querySelectorAll('#currencySeg button').forEach(b=>{b.dataset.value=[primary,secondary].includes(b.dataset.value)?b.dataset.value:b.dataset.value;b.textContent=currencyNames[b.dataset.value]||b.dataset.value;});
-document.querySelectorAll('#overviewCurrency button').forEach(b=>{b.dataset.value=[primary,secondary].includes(b.dataset.value)?b.dataset.value:b.dataset.value;b.textContent=b.dataset.value;});
-setActive('currencySeg',entryCurrency);setActive('overviewCurrency',overviewCurrencyValue);
+await cloudRenderCurrencyButtons(primary,secondary);
 localStorage.setItem('travel_ledger_trip_id',id);await loadCloudState();
  if(cloudChannel)await sb.removeChannel(cloudChannel);
  cloudChannel=sb.channel('ledger-'+id).on('postgres_changes',{event:'*',schema:'public',table:'detail_records',filter:'trip_id=eq.'+id},async payload=>{if(payload.new&&payload.new.type==='ledger_state'){await loadCloudState();}}).subscribe();
@@ -328,7 +366,7 @@ async function cloudRefreshDrawer(){
  if(!trips.length)list.innerHTML='<p style="font-size:13px;color:#777">目前沒有旅程，請建立或接受邀請。</p>';
  trips.forEach(t=>{const b=document.createElement('button');b.className='btn light';b.style.cssText='width:100%;margin:6px 0;text-align:left';b.textContent=(t.trip_name||'未命名旅程')+(t.id===cloudTripId?' ✓':'');b.onclick=async()=>{try{await cloudSetTrip(t.id);await cloudRefreshDrawer();}catch(e){cloudMessage(e.message||String(e));}};list.appendChild(b);});
  $('cloudDrawerUser').textContent=cloudUser.email||'';$('cloudAdminSection').style.display=cloudProfile?.role==='admin'?'block':'none';
- await cloudRefreshShareManager();
+ await cloudRefreshShareManager();if(cloudProfile?.role==='admin')await cloudRefreshCurrencyAdmin();
 }
 async function cloudRefreshShareManager(){
  const share=$('cloudShareSection');share.style.display=cloudTripId?'block':'none';
@@ -379,13 +417,42 @@ sb.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION'){cloudA
 $('cloudResetSubmit').onclick=async()=>{try{const pw=$('cloudNewPassword').value;if(pw.length<6)throw Error('新密碼至少需要 6 個字元。');const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;$('cloudResetArea').style.display='none';cloudMessage('密碼已更新，請使用新密碼登入。',true);}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudMenuButton').onclick=async()=>{try{$('cloudDrawer').style.display='flex';await cloudRefreshDrawer();}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudDrawerClose').onclick=()=>$('cloudDrawer').style.display='none';$('cloudDrawer').onclick=e=>{if(e.target===$('cloudDrawer'))$('cloudDrawer').style.display='none';};
-$('cloudCreateButton').onclick=async()=>{try{const name=prompt('請輸入旅程名稱','旅行小帳本旅程');if(!name?.trim())return;
-const primaryChoice=prompt('請選擇主幣別：\n1. 日圓 JPY\n2. 台幣 TWD','1');if(primaryChoice===null)return;
-const primaryCurrency=primaryChoice.trim()==='2'?'TWD':primaryChoice.trim()==='1'?'JPY':null;if(!primaryCurrency){cloudMessage('主幣別選擇無效');return;}
-const secondaryCurrency=primaryCurrency==='JPY'?'TWD':'JPY';
-const {data,error}=await sb.from('trips').insert({user_id:cloudUser.id,trip_name:name.trim(),base_currency:primaryCurrency,secondary_currency:secondaryCurrency}).select('id').single();if(error)throw error;await cloudSetTrip(data.id);$('cloudDrawer').style.display='none';cloudMessage('旅程建立成功。旅程 ID：'+data.id,true);}catch(e){cloudMessage(e.message||String(e));}};
+$('cloudCreateButton').onclick=async()=>{try{
+ await cloudFetchCurrencies();if(currencyCatalog.length<2)throw Error('啟用中的幣別至少需要兩種。');
+const preferredPrimary=currencyCatalog.some(c=>c.code==='JPY')?'JPY':currencyCatalog[0].code;
+const preferredSecondary=currencyCatalog.some(c=>c.code==='TWD'&&c.code!==preferredPrimary)?'TWD':currencyCatalog.find(c=>c.code!==preferredPrimary).code;
+currencySelectOptions($('cloudPrimaryCurrency'),preferredPrimary);currencySelectOptions($('cloudSecondaryCurrency'),preferredSecondary);
+ $('cloudNewTripName').value='旅行小帳本旅程';$('cloudCreateTripModal').style.display='flex';
+}catch(e){cloudMessage('幣別清單讀取失敗：'+(e.message||String(e)));}};
+$('cloudCreateTripCancel').onclick=()=>$('cloudCreateTripModal').style.display='none';
+$('cloudCreateTripConfirm').onclick=async()=>{try{
+ const name=$('cloudNewTripName').value.trim(),primaryCurrency=$('cloudPrimaryCurrency').value,secondaryCurrency=$('cloudSecondaryCurrency').value;
+ if(!name)throw Error('請輸入旅程名稱。');if(!primaryCurrency||!secondaryCurrency)throw Error('請選擇主、副幣別。');if(primaryCurrency===secondaryCurrency)throw Error('主幣別與副幣別不可相同。');
+ const {data,error}=await sb.from('trips').insert({user_id:cloudUser.id,trip_name:name,base_currency:primaryCurrency,secondary_currency:secondaryCurrency}).select('id').single();if(error)throw error;
+ $('cloudCreateTripModal').style.display='none';await cloudSetTrip(data.id);$('cloudDrawer').style.display='none';cloudMessage('旅程建立成功。旅程 ID：'+data.id,true);
+}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudJoinButton').onclick=async()=>{try{const id=$('cloudJoinId').value.trim();if(!id)throw Error('請輸入旅程 UUID。');const {error}=await sb.from('trip_members').insert({trip_id:id,user_id:cloudUser.id});if(error)throw error;await cloudSetTrip(id);$('cloudDrawer').style.display='none';cloudMessage('已加入旅程共編。',true);}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudAdminRefresh').onclick=async()=>{try{if(cloudProfile?.role!=='admin')throw Error('此功能僅限管理員。');const {data,error}=await sb.from('profiles').select('id,display_name,approval_status,account_status,role').eq('approval_status','pending');if(error)throw error;const box=$('cloudAdminList');box.innerHTML='';if(!data?.length){box.innerHTML='<p style="font-size:13px">目前沒有待核准帳號。</p>';return;}data.forEach(profile=>{const row=document.createElement('div');row.style.cssText='border:1px solid #ddd;padding:10px;border-radius:10px;margin:8px 0;font-size:12px';row.innerHTML=`<div>${String(profile.display_name||'未設定名稱')}<br>${profile.id}</div>`;const approve=document.createElement('button');approve.className='btn';approve.textContent='核准';approve.onclick=async()=>{try{const {error}=await sb.from('profiles').update({approval_status:'approved',account_status:'active'}).eq('id',profile.id);if(error)throw error;row.remove();}catch(e){cloudMessage(e.message||String(e));}};const reject=document.createElement('button');reject.className='btn red';reject.textContent='拒絕';reject.onclick=async()=>{try{const {error}=await sb.from('profiles').update({approval_status:'rejected'}).eq('id',profile.id);if(error)throw error;row.remove();}catch(e){cloudMessage(e.message||String(e));}};row.append(approve,reject);box.appendChild(row);});}catch(e){cloudMessage('後台讀取失敗：'+(e.message||String(e)));}};
+$('currencyAddButton').onclick=async()=>{try{
+ if(cloudProfile?.role!=='admin')throw Error('此功能僅限管理員。');
+ const code=$('currencyNewCode').value.trim().toUpperCase(),name=$('currencyNewName').value.trim(),symbol=$('currencyNewSymbol').value.trim(),flag=$('currencyNewFlag').value.trim();
+ if(!/^[A-Z]{3}$/.test(code))throw Error('幣別代碼需為 3 個英文字母。');if(!name)throw Error('請輸入幣別名稱。');
+ const {error}=await sb.from('currencies').insert({code,name,symbol:symbol||code,flag:flag||'',is_active:true,sort_order:100});
+ if(error)throw error;$('currencyNewCode').value='';$('currencyNewName').value='';$('currencyNewSymbol').value='';$('currencyNewFlag').value='';
+ await cloudRefreshCurrencyAdmin();await cloudFetchCurrencies();cloudMessage('幣別新增成功。',true);
+}catch(e){cloudMessage(e.message||String(e));}};
+async function cloudRefreshCurrencyAdmin(){
+ if(cloudProfile?.role!=='admin')return;
+ const {data,error}=await sb.from('currencies').select('code,name,symbol,flag,is_active,sort_order').order('sort_order',{ascending:true}).order('code',{ascending:true});if(error)throw error;
+ const box=$('currencyAdminList');box.innerHTML='';
+ (data||[]).forEach(c=>{
+  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #ddd;padding:8px;border-radius:8px;margin:6px 0;font-size:12px';
+  const label=document.createElement('span');label.textContent=`${c.flag||''} ${c.name} (${c.code}) · ${c.is_active?'啟用':'停用'}`;
+  const btn=document.createElement('button');btn.className='btn '+(c.is_active?'red':'light');btn.textContent=c.is_active?'停用':'啟用';
+  btn.onclick=async()=>{try{const {error}=await sb.from('currencies').update({is_active:!c.is_active}).eq('code',c.code);if(error)throw error;await cloudRefreshCurrencyAdmin();await cloudFetchCurrencies();cloudMessage(`${c.code} 已${c.is_active?'停用':'啟用'}。`,true);}catch(e){cloudMessage(e.message||String(e));}};
+  row.append(label,btn);box.appendChild(row);
+ });
+}
 $('cloudLogout').onclick=async()=>{if(cloudChannel)await sb.removeChannel(cloudChannel);await sb.auth.signOut();localStorage.removeItem('travel_ledger_trip_id');cloudUser=null;cloudTripId=null;$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';};
 
 const fmt=(n,c)=>c==='JPY'?'¥'+Number(n||0).toLocaleString('ja-JP',{maximumFractionDigits:0}):'NT$'+Number(n||0).toLocaleString('zh-TW',{maximumFractionDigits:2});
