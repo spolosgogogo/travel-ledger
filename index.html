@@ -262,6 +262,28 @@ body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice .
 .transaction-expanded{padding:10px 12px 12px;margin:0 0 8px;background:#f8f4ed;border-radius:0 0 10px 10px;font-size:13px;line-height:1.8;overflow-wrap:anywhere;}
 .transaction-expanded .official-actions{display:flex;gap:8px;margin-top:10px;}
 @media(max-width:540px){.fund-choice-row #fundPayerSeg>.joint-fund-choice,.fund-choice-row #fundPayerSeg>.fund-member-choice{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;padding:5px 2px!important;} .fund-choice-row #fundPayerSeg>.fund-member-choice img,.fund-choice-row #fundPayerSeg>.fund-member-choice .avatar-label{width:26px!important;height:26px!important;flex:0 0 26px!important;margin:0!important;} .official-transaction .official-item{gap:6px!important;} .official-transaction .official-item .info{min-width:0!important;} .official-transaction .official-item .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}}
+
+/* v40: fix mobile wallet contributor geometry and official transaction alignment/overflow */
+@media(max-width:540px){
+ .fund-choice-row{display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:8px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;}
+ .fund-choice-row>#jointFund{flex:0 0 30%!important;width:30%!important;min-width:0!important;max-width:30%!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:6px 2px!important;white-space:nowrap!important;}
+ .fund-choice-row>#jointFund .public-moneybag-icon{width:25px!important;height:25px!important;flex:0 0 25px!important;}
+ .fund-choice-row>#fundPayerSeg{display:flex!important;flex:1 1 70%!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;width:70%!important;min-width:0!important;max-width:70%!important;overflow-x:auto!important;overflow-y:hidden!important;box-sizing:border-box!important;}
+ .fund-choice-row>#fundPayerSeg>.fund-member-choice{display:flex!important;flex:1 0 0!important;width:auto!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:5px 2px!important;min-height:54px!important;overflow:hidden!important;white-space:nowrap!important;}
+ .fund-choice-row>#fundPayerSeg>.fund-member-choice img,.fund-choice-row>#fundPayerSeg>.fund-member-choice .avatar-label{width:26px!important;height:26px!important;flex:0 0 26px!important;max-width:26px!important;margin:0!important;}
+ .fund-choice-row>#fundPayerSeg>.fund-member-choice .member-name{display:block!important;max-width:100%!important;font-size:clamp(9px,2.7vw,11px)!important;line-height:1.1!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:center!important;}
+ body.hide-trip-member-names .fund-choice-row>#fundPayerSeg>.fund-member-choice .member-name{display:none!important;}
+ .official-transaction{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;}
+ .official-transaction>summary{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;}
+ .official-transaction .official-item{display:grid!important;grid-template-columns:34px minmax(0,1fr) auto 18px!important;align-items:center!important;gap:5px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;}
+ .official-transaction .official-item .date{grid-column:1!important;min-width:0!important;}
+ .official-transaction .official-item .info{grid-column:2!important;min-width:0!important;width:100%!important;overflow:hidden!important;}
+ .official-transaction .official-item .name,.official-transaction .official-item .meta{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
+ .official-transaction .official-item .amt{grid-column:3!important;align-self:center!important;justify-self:end!important;min-width:0!important;max-width:100%!important;text-align:right!important;white-space:nowrap!important;font-size:12px!important;line-height:1.25!important;margin:0!important;}
+ .official-transaction .official-item .transaction-chevron{grid-column:4!important;align-self:center!important;justify-self:center!important;min-width:0!important;padding:0!important;font-size:16px!important;}
+ .transaction-expanded{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;word-break:break-word!important;}
+}
+
 </style>
 <style>
 #cloudShareSection.right-expanded{display:block!important;position:fixed!important;z-index:100002!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;width:min(420px,90vw)!important;height:100dvh!important;box-sizing:border-box!important;overflow:auto!important;padding:20px!important;background:#fffdf9!important;border-left:1px solid #e7ded3!important;box-shadow:-8px 0 28px #0002!important;margin:0!important;}
