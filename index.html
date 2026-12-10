@@ -56,7 +56,7 @@ input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px #245b431
 @media(max-width:540px){.segment.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .segment button{min-height:43px;border:1px solid #dedfd6;background:#fff;border-radius:11px;color:#5d675e;font:inherit;font-size:13px;cursor:pointer;padding:7px}
 .segment button:disabled{opacity:.4;cursor:not-allowed}.segment button.active{background:var(--green2);border-color:#8eae97;color:var(--green);font-weight:800}
-.avatars{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.public-option{background:#f2eee7;font-weight:700}.avatars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.avatars>.avatar{min-width:0;padding:6px 4px;gap:5px;flex-direction:column;font-size:12px}.avatars>.avatar img{width:40px;height:40px}.avatars>.avatar .member-name{overflow-wrap:anywhere;text-align:center}
 .fund-choice-row{display:flex;align-items:stretch;gap:8px}
 .fund-choice-row .joint-fund-choice{flex:1;min-height:60px;margin:0;padding:8px;font-size:13px}
 .fund-choice-row .avatars{flex:2;min-width:0;gap:8px}
@@ -366,11 +366,11 @@ function renderExpenseMemberPickers(){
  const payerBox=$('payerSeg'),participantBox=$('participantSeg');if(!payerBox||!participantBox)return;
  const payerChosen=payerIsPublic?'':(PEOPLE.includes(memberKey(payer))?memberKey(payer):(PEOPLE[0]||''));
  payer=payerChosen;
- const btn=(m,selected,kind)=>`<button type="button" class="avatar ${selected?'active selected':''}" data-value="${esc(m.id)}" aria-label="${kind==='payer'?'選擇付款人':'選擇分攤人'} ${esc(m.label)}">${m.avatarUrl?`<img src="${esc(m.avatarUrl)}" alt="${esc(m.label)}頭像">`:`<span class="avatar-label">${esc(m.label.slice(0,2))}</span>`}<span class="member-name">${esc(m.label)}</span></button>`;
- payerBox.innerHTML=tripExpenseMembers.map(m=>btn(m,m.id===payer,'payer')).join('');
- participantBox.innerHTML=tripExpenseMembers.map(m=>btn(m,expenseParticipants.includes(m.id),'participant')).join('');
- payerBox.querySelectorAll('button').forEach(b=>b.onclick=()=>{payer=b.dataset.value;payerIsPublic=false;setActive('payerSeg',payer);$('payerPublic').classList.remove('selected');entryPrefs.payer=payer;saveEntryPrefs();});
- participantBox.querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=b.dataset.value;if(expenseParticipants.includes(n)){expenseParticipants=expenseParticipants.filter(x=>x!==n);b.classList.remove('selected','active')}else{expenseParticipants.push(n);b.classList.add('selected','active')}});
+ const btn=(m,selected,kind)=>`<button type="button" class="avatar ${selected?'active selected':''}" data-value="${esc(m.id)}" aria-label="${kind==='payer'?'選擇付款人':'選擇分攤人'} ${esc(m.label)}">${m.avatarUrl?`<img src="${esc(m.avatarUrl)}" alt="" onerror="this.style.display='none';this.parentElement.querySelector('.avatar-label').style.display='inline-flex'">`:``}<span class="avatar-label" aria-hidden="true" style="${m.avatarUrl?'display:none':'display:inline-flex'}">👤</span><span class="member-name">${esc(m.label)}</span></button>`;
+ payerBox.innerHTML=tripExpenseMembers.map(m=>btn(m,m.id===payer,'payer')).join('')+`<button type="button" class="avatar public-option ${payerIsPublic?'active selected':''}" id="payerPublic" data-value="公費">公費（共同基金）</button>`;
+ participantBox.innerHTML=tripExpenseMembers.map(m=>btn(m,expenseParticipants.includes(m.id),'participant')).join('')+`<button type="button" class="avatar public-option ${participantIsPublic?'active selected':''}" id="participantPublic" data-value="公費">公費</button>`;
+ document.querySelectorAll('#payerSeg img,#participantSeg img').forEach(img=>img.onerror=()=>{img.style.display='none';const fallback=img.parentElement.querySelector('.avatar-label');if(fallback)fallback.style.display='inline-flex';}); payerBox.querySelectorAll('button').forEach(b=>{payer=b.dataset.value;payerIsPublic=false;setActive('payerSeg',payer);$('payerPublic').classList.remove('selected');entryPrefs.payer=payer;saveEntryPrefs();});
+ participantBox.querySelectorAll('button:not(#participantPublic)').forEach(b=>b.onclick=()=>{const n=b.dataset.value;if(expenseParticipants.includes(n)){expenseParticipants=expenseParticipants.filter(x=>x!==n);b.classList.remove('selected','active')}else{expenseParticipants.push(n);b.classList.add('selected','active')}});
 }
 async function cloudSetTrip(id){
  const {data:trip,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,user_id,created_at').eq('id',id).single();if(error)throw error;
@@ -407,11 +407,12 @@ async function cloudRefreshShareManager(){
   $('cloudShareOwnerTools').style.display=owner?'block':'none';if($('cloudTripRename'))$('cloudTripRename').style.display=owner?'block':'none';
   $('cloudShareTripTitle').textContent=(cloudTrip?.trip_name||'目前旅程')+(owner?'（Owner）':'（Editor）');
   const {data:members,error}=await sb.from('trip_members').select('user_id,member_role,joined_at').eq('trip_id',cloudTripId).order('joined_at');if(error)throw error;
+  const memberIds=[...new Set((members||[]).map(m=>m.user_id).filter(Boolean))];let memberProfiles=[];if(memberIds.length){const {data:mp,error:me}=await sb.from('profiles').select('id,display_name,avatar_path,show_display_name').in('id',memberIds);if(me)throw me;memberProfiles=mp||[];}const memberProfileMap=new Map(memberProfiles.map(p=>[p.id,p]));
   const box=$('cloudMembersList');box.innerHTML='';
   if(!members?.length)box.innerHTML='<p style="font-size:12px;color:#777">尚無成員資料。</p>';
   for(const m of (members||[])){
    const row=document.createElement('div');row.style.cssText='border:1px solid #e5e0d8;border-radius:9px;padding:8px;margin:6px 0;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px';
-   const label=document.createElement('span');label.textContent=(m.user_id===cloudUser.id?'你':m.user_id)+' · '+(m.member_role==='owner'?'Owner':'Editor');row.appendChild(label);
+   const profile=memberProfileMap.get(m.user_id)||{};const displayName=(profile.display_name||'').trim()||(m.user_id===cloudUser.id?'我':`旅伴 ${((members||[]).findIndex(x=>x.user_id===m.user_id)+1)}`);const identity=document.createElement('div');identity.style.cssText='display:flex;align-items:center;gap:8px;min-width:0';if(profile.avatar_path){try{const avatar=document.createElement('img');avatar.src=await cloudProfileAvatarUrl(profile.avatar_path);avatar.alt='';avatar.style.cssText='width:34px;height:34px;border-radius:50%;object-fit:cover';avatar.onerror=()=>avatar.style.display='none';identity.appendChild(avatar);}catch(_){}}const label=document.createElement('span');label.textContent=displayName+' · '+(m.member_role==='owner'?'Owner':'Editor');identity.appendChild(label);row.appendChild(identity);
    if(owner&&m.member_role!=='owner'&&m.user_id!==cloudUser.id){const btn=document.createElement('button');btn.className='btn red';btn.style.cssText='margin:0;padding:4px 7px;font-size:11px';btn.textContent='移除';btn.onclick=async()=>{if(!confirm('確定移除此旅程成員？移除後對方將無法存取此旅程。'))return;try{const {error}=await sb.from('trip_members').delete().eq('trip_id',cloudTripId).eq('user_id',m.user_id);if(error)throw error;await cloudRefreshShareManager();cloudMessage('已移除旅程成員。',true);}catch(e){cloudMessage(e.message||String(e));}};row.appendChild(btn);}
    box.appendChild(row);
   }
@@ -488,7 +489,7 @@ async function cloudRefreshCurrencyAdmin(){
 }
 
 // Profile management: avatar files are stored in Supabase Storage; profiles stores only the path.
-async function cloudProfileAvatarUrl(path){if(!path)return '';const {data,error}=await sb.storage.from('avatars').createSignedUrl(path,3600);if(error)throw error;return data.signedUrl||'';}
+async function cloudProfileAvatarUrl(path){if(!path)return '';const raw=String(path).trim();if(/^https?:\/\//i.test(raw)){const marker='/storage/v1/object/';const idx=raw.indexOf(marker);if(idx<0)return raw;const tail=raw.slice(idx+marker.length).replace(/^(public|sign|authenticated)\/avatars\//,'');path=tail.split('?')[0];}const {data,error}=await sb.storage.from('avatars').createSignedUrl(path,3600);if(error)throw error;return data.signedUrl||'';}
 async function cloudOpenProfile(){try{$('cloudProfileName').value=cloudProfile?.display_name||'';$('cloudProfileShowName').checked=cloudProfile?.show_display_name!==false;$('cloudProfileAvatarPreview').src=cloudProfile?.avatar_path?await cloudProfileAvatarUrl(cloudProfile.avatar_path):'';$('cloudProfileStatus').textContent='';$('cloudProfileModal').style.display='flex';}catch(e){$('cloudProfileStatus').textContent=e.message||String(e);}}
 $('cloudProfileOpen').onclick=cloudOpenProfile;$('cloudProfileClose').onclick=()=>$('cloudProfileModal').style.display='none';
 $('cloudProfileSave').onclick=async()=>{try{const name=$('cloudProfileName').value.trim();if(!name)throw Error('請輸入顯示名稱。');let avatar_path=cloudProfile?.avatar_path||null;const file=$('cloudProfileAvatarFile').files?.[0];if(file){if(file.size>2*1024*1024)throw Error('頭像圖片大小不可超過 2 MB。');if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('請上傳 PNG、JPG 或 WebP 圖片。');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';avatar_path=`${cloudUser.id}/profile.${ext}`;const {error:upErr}=await sb.storage.from('avatars').upload(avatar_path,file,{upsert:true,contentType:file.type});if(upErr)throw upErr;}const {data,error}=await sb.from('profiles').update({display_name:name,avatar_path,show_display_name:$('cloudProfileShowName').checked}).eq('id',cloudUser.id).select('id,display_name,approval_status,account_status,role,avatar_path,show_display_name').single();if(error)throw error;cloudProfile=data;$('cloudProfileAvatarFile').value='';$('cloudProfileAvatarPreview').src=avatar_path?await cloudProfileAvatarUrl(avatar_path):'';$('cloudDrawerUser').textContent=(cloudUser.email||'')+' · '+name;$('cloudProfileStatus').textContent='檔案已儲存。';$('cloudProfileStatus').style.color='#245b43';}catch(e){$('cloudProfileStatus').textContent=e.message||String(e);$('cloudProfileStatus').style.color='#a83b3b';}};
@@ -603,13 +604,13 @@ $('participantPublic').onclick=()=>{participantIsPublic=!participantIsPublic;$('
 document.querySelectorAll('#fundPayerSeg button').forEach(b=>b.onclick=()=>{fundPayer=b.dataset.value;jointFund=false;setActive('fundPayerSeg',fundPayer);$('jointFund').classList.remove('selected')});
 $('jointFund').onclick=()=>{jointFund=!jointFund;$('jointFund').classList.toggle('selected',jointFund);document.querySelectorAll('#fundPayerSeg button').forEach(b=>b.classList.remove('active'))};
 $('eType').onchange=()=>$('mealField').classList.toggle('hide',$('eType').value!=='餐飲');
-function setSourceMode(mode){$('source').value='personal';entryPrefs.source='personal';saveEntryPrefs();document.querySelectorAll('#sourceSeg button').forEach(b=>b.style.display='none');if($('sourceHint'))$('sourceHint').style.display='none';}
+function setSourceMode(mode){const sourceEl=$('source');if(sourceEl)sourceEl.value='personal';entryPrefs.source='personal';saveEntryPrefs();document.querySelectorAll('#sourceSeg button').forEach(b=>b.style.display='none');const hint=$('sourceHint');if(hint)hint.style.display='none';}
 document.querySelectorAll('#sourceSeg button').forEach(b=>b.onclick=()=>setSourceMode(b.dataset.value));
-setSourceMode('personal');document.querySelectorAll('#sourceSeg button').forEach(b=>b.style.display='none');$('sourceHint').style.display='none';
+setSourceMode('personal');document.querySelectorAll('#sourceSeg button').forEach(b=>b.style.display='none');if($('sourceHint'))$('sourceHint').style.display='none';
 
 
 $('expenseForm').onsubmit=e=>{
- e.preventDefault();const amount=Number($('eAmount').value),name=$('eName').value.trim(),source=$('source').value,type=$('eType').value.trim();if(!(amount>0)||!name||!type){if(!type){$('customType').classList.remove('hide');$('customType').focus()}return;}
+ e.preventDefault();const amount=Number($('eAmount').value),name=$('eName').value.trim(),source=$('source')?.value||'personal',type=$('eType').value.trim();if(!(amount>0)||!name||!type){if(!type){$('customType').classList.remove('hide');$('customType').focus()}return;}
  if(!expenseParticipants.length&&!participantIsPublic){alert('請至少選擇一個費用對象。');return;}
 const record={id:crypto.randomUUID(),date:$('eDate').value,type,name,meal:type==='餐飲'?meal:'',amount,currency:entryCurrency,source:'split',payer:payerIsPublic?'公費':memberKey(payer),payerId:payerIsPublic?null:memberKey(payer),participants:expenseParticipants.map(memberKey),participantIds:expenseParticipants.map(memberKey),participantIncludesPublic:participantIsPublic,allocation:'equal',owner:'',createdAt:new Date().toISOString()};
  state.expenses.push(clone(record));addOfficial('expense',record);save();$('eName').value='';$('eAmount').value='';render();$('eName').focus();
