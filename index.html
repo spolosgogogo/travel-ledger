@@ -153,6 +153,11 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .fund-choice-row #fundPayerSeg>.avatar img,.fund-choice-row #fundPayerSeg>.avatar .avatar-label{width:38px!important;height:38px!important;flex:0 0 38px!important;object-fit:cover!important;}
 .fund-choice-row #fundPayerSeg>.avatar .member-name{font-size:14px!important;line-height:1.25!important;text-align:left!important;min-width:0!important;overflow-wrap:anywhere!important;}
 @media(max-width:540px){.fund-choice-row #fundPayerSeg{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
+/* v17: wallet payer choices fill the full form width without compressing */
+.fund-choice-row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:stretch!important;width:100%!important;gap:10px!important;}
+.fund-choice-row .joint-fund-choice{width:100%!important;min-width:0!important;flex:none!important;}
+.fund-choice-row .avatars#fundPayerSeg{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important;width:100%!important;min-width:0!important;flex:none!important;}
+.fund-choice-row #fundPayerSeg>.avatar{box-sizing:border-box!important;}
 </style>
 <style>
 #cloudShareSection.right-expanded{display:block!important;position:fixed!important;z-index:100002!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;width:min(420px,90vw)!important;height:100dvh!important;box-sizing:border-box!important;overflow:auto!important;padding:20px!important;background:#fffdf9!important;border-left:1px solid #e7ded3!important;box-shadow:-8px 0 28px #0002!important;margin:0!important;}
@@ -277,7 +282,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
  </div>
  <p class="note">旅費依實際付款人與選取的費用對象平均分攤。</p>
 </div>
-<div class="card">
+<div class="card" id="settlementCard">
  <div class="head"><h2>旅費結算</h2><span class="pill">依付款與分攤計算</span></div>
  <p class="note">付款人可選個人或公費；費用對象可複選並平均分攤，結算會顯示個人與公費間的應收應付。</p>
  <div id="settlement"></div>
@@ -679,6 +684,7 @@ function canonicalAccount(v){if(v==='公費')return '公費';return memberKey(v)
 function expensePayer(x){return canonicalAccount(x.payerId||x.payer);}
 function expenseParticipantsKeys(x){let list=Array.isArray(x.participantIds)&&x.participantIds.length?x.participantIds:(Array.isArray(x.participants)?x.participants:[]);if(!list.length){if(x.source==='advance')list=PEOPLE.slice();else if(x.source==='reimburse'&&x.owner)list=[x.owner];else if(x.source==='personal'&&x.payer)list=[x.payer];else if(x.source==='wallet')list=['公費'];}list=list.map(canonicalAccount);if(x.participantIncludesPublic)list.push('公費');return [...new Set(list.filter(n=>[...PEOPLE,'公費'].includes(n)))];}
 function renderSettlement(){
+ const settlementCard=$('settlementCard');if(settlementCard)settlementCard.style.display=PEOPLE.length<=1?'none':'';
  const accounts=[...PEOPLE,'公費'],bal=Object.fromEntries(accounts.map(a=>[a,0])),rows=[];
  expenses().filter(x=>(x.currency||'JPY')===overviewCurrencyValue).forEach(x=>{const amount=Number(x.amount||0),payer=expensePayer(x);if(!accounts.includes(payer)||!(amount>0))return;const participants=expenseParticipantsKeys(x);if(!participants.length)return;const share=amount/participants.length;bal[payer]+=amount;participants.forEach(n=>bal[n]-=share);rows.push({name:x.name,payer,participants,share,amount});});
  const debtors=accounts.filter(n=>bal[n]<-0.000001).map(n=>({name:n,amount:-bal[n]})),creditors=accounts.filter(n=>bal[n]>0.000001).map(n=>({name:n,amount:bal[n]})),transfers=[];
