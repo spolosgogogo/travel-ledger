@@ -172,8 +172,8 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   <h3 style="margin-top:0">建立新旅程</h3>
   <label for="cloudNewTripName">旅程名稱</label><input id="cloudNewTripName" maxlength="100" placeholder="例如：日本大阪旅行">
   <label for="cloudPrimaryCurrency">主幣別</label><select id="cloudPrimaryCurrency" style="width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;margin-top:6px;margin-bottom:16px"></select>
-  <label for="cloudSecondaryCurrency">副幣別</label><select id="cloudSecondaryCurrency" style="width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;margin-top:6px;margin-bottom:16px"></select>
-  <p style="font-size:12px;color:#777">主、副幣別分開記帳，不會自動換算匯率；兩者不可相同。</p>
+  <label for="cloudSecondaryCurrency">副幣別（選填）</label><select id="cloudSecondaryCurrency" style="width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;margin-top:6px;margin-bottom:16px"></select>
+  <p style="font-size:12px;color:#777">副幣別可留空；留空時整個旅程只使用主幣別。設定副幣別時，主、副幣別分開記帳，不會自動換算匯率。</p>
   <div style="display:flex;gap:8px"><button id="cloudCreateTripConfirm" class="btn" style="flex:1">建立旅程</button><button id="cloudCreateTripCancel" class="btn light" style="flex:1">取消</button></div>
  </div>
 </div>
@@ -371,12 +371,14 @@ function currencySelectOptions(select,selected){
 async function cloudRenderCurrencyButtons(primary,secondary){
  const all=await cloudFetchCurrencies();
  const map=new Map(all.map(c=>[c.code,c]));
- [primary,secondary].forEach((code,i)=>{
+ const hasSecondary=!!secondary;
+ [primary,secondary||primary].forEach((code,i)=>{
   const seg=document.querySelectorAll('#currencySeg button')[i];
   const over=document.querySelectorAll('#overviewCurrency button')[i];
-  if(seg){seg.dataset.value=code;seg.textContent=map.has(code)?currencyLabel(map.get(code)):code;}
-  if(over){over.dataset.value=code;over.textContent=code;}
+  if(seg){seg.dataset.value=code;seg.textContent=map.has(code)?currencyLabel(map.get(code)):code;seg.style.display=(i===1&&!hasSecondary)?'none':'';}
+  if(over){over.dataset.value=code;over.textContent=code;over.style.display=(i===1&&!hasSecondary)?'none':'';}
  });
+ if(!hasSecondary){entryCurrency=primary;overviewCurrencyValue=primary;}
  setActive('currencySeg',entryCurrency);setActive('overviewCurrency',overviewCurrencyValue);
 }
 async function cloudFetchTrips(){
@@ -430,7 +432,7 @@ function renderExpenseMemberPickers(){
  payerBox.innerHTML=tripExpenseMembers.map(m=>btn(m,m.id===payer,'payer')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${payerIsPublic?'active selected':''}" id="payerPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費</span></button>`);
  participantBox.innerHTML=tripExpenseMembers.map(m=>btn(m,expenseParticipants.includes(m.id),'participant')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${participantIsPublic?'active selected':''}" id="participantPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費</span></button>`);
  payerBox.querySelectorAll('button:not(#payerPublic)').forEach(b=>b.onclick=()=>{payer=b.dataset.value;payerIsPublic=false;setActive('payerSeg',payer);$('payerPublic')?.classList.remove('active','selected');entryPrefs.payer=payer;saveEntryPrefs();});
- const payerPublicButton=$('payerPublic');if(payerPublicButton)payerPublicButton.onclick=()=>{payerIsPublic=true;payer='公費';payerBox.querySelectorAll('button:not(#payerPublic)').forEach(x=>x.classList.remove('active','selected'));payerPublicButton.classList.add('active','selected');expenseParticipants=[];participantIsPublic=true;participantBox.querySelectorAll('button:not(#participantPublic)').forEach(x=>x.classList.remove('active','selected'));const pp=$('participantPublic');if(pp)pp.classList.add('active','selected');entryPrefs.payer='公費';saveEntryPrefs();};
+ const payerPublicButton=$('payerPublic');if(payerPublicButton)payerPublicButton.onclick=()=>{payerIsPublic=true;payer='公費';entryCurrency=cloudTrip?.base_currency||'JPY';setActive('currencySeg',entryCurrency);payerBox.querySelectorAll('button:not(#payerPublic)').forEach(x=>x.classList.remove('active','selected'));payerPublicButton.classList.add('active','selected');expenseParticipants=[];participantIsPublic=true;participantBox.querySelectorAll('button:not(#participantPublic)').forEach(x=>x.classList.remove('active','selected'));const pp=$('participantPublic');if(pp)pp.classList.add('active','selected');entryPrefs.payer='公費';saveEntryPrefs();};
  participantBox.querySelectorAll('button:not(#participantPublic)').forEach(b=>b.onclick=()=>{const n=b.dataset.value;if(expenseParticipants.includes(n)){expenseParticipants=expenseParticipants.filter(x=>x!==n);b.classList.remove('selected','active')}else{expenseParticipants.push(n);b.classList.add('selected','active')}});
  const participantPublicButton=$('participantPublic');if(participantPublicButton)participantPublicButton.onclick=()=>{participantIsPublic=!participantIsPublic;participantPublicButton.classList.toggle('selected',participantIsPublic);participantPublicButton.classList.toggle('active',participantIsPublic);};
 }
@@ -438,7 +440,7 @@ function renderExpenseMemberPickers(){
 async function cloudSetTrip(id){
  const {data:trip,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,user_id,created_at').eq('id',id).single();if(error)throw error;
  cloudTrip=trip;cloudTripId=id;cloudRecordId=null;refreshShoppingCurrencyOptions();await cloudLoadExpenseMembers(id);$('cloudInfo').textContent=(trip.trip_name||'旅行小帳本')+' · 共編中（'+(cloudProfile?.display_name||cloudUser.email||'使用者')+'）';
-const primary=trip.base_currency||'JPY',secondary=trip.secondary_currency||(primary==='JPY'?'TWD':'JPY');
+const primary=trip.base_currency||'JPY',secondary=trip.secondary_currency||'';
 entryCurrency=primary;overviewCurrencyValue=primary;
 await cloudRenderCurrencyButtons(primary,secondary);if($('source')?.value==='wallet'){entryCurrency=primary;setActive('currencySeg',primary);}
 localStorage.setItem('travel_ledger_trip_id',id);await loadCloudState();
@@ -517,13 +519,13 @@ $('cloudCreateButton').onclick=async()=>{try{
  await cloudFetchCurrencies();if(currencyCatalog.length<2)throw Error('啟用中的幣別至少需要兩種。');
 const preferredPrimary=currencyCatalog.some(c=>c.code==='JPY')?'JPY':currencyCatalog[0].code;
 const preferredSecondary=currencyCatalog.some(c=>c.code==='TWD'&&c.code!==preferredPrimary)?'TWD':currencyCatalog.find(c=>c.code!==preferredPrimary).code;
-currencySelectOptions($('cloudPrimaryCurrency'),preferredPrimary);currencySelectOptions($('cloudSecondaryCurrency'),preferredSecondary);
+currencySelectOptions($('cloudPrimaryCurrency'),preferredPrimary);currencySelectOptions($('cloudSecondaryCurrency'),preferredSecondary);$('cloudSecondaryCurrency').insertAdjacentHTML('afterbegin','<option value="">不設定副幣別</option>');$('cloudSecondaryCurrency').value='';
  $('cloudNewTripName').value='旅行小帳本旅程';$('cloudCreateTripModal').style.display='flex';
 }catch(e){cloudMessage('幣別清單讀取失敗：'+(e.message||String(e)));}};
 $('cloudCreateTripCancel').onclick=()=>$('cloudCreateTripModal').style.display='none';
 $('cloudCreateTripConfirm').onclick=async()=>{try{
- const name=$('cloudNewTripName').value.trim(),primaryCurrency=$('cloudPrimaryCurrency').value,secondaryCurrency=$('cloudSecondaryCurrency').value;
- if(!name)throw Error('請輸入旅程名稱。');if(!primaryCurrency||!secondaryCurrency)throw Error('請選擇主、副幣別。');if(primaryCurrency===secondaryCurrency)throw Error('主幣別與副幣別不可相同。');
+ const name=$('cloudNewTripName').value.trim(),primaryCurrency=$('cloudPrimaryCurrency').value,secondaryCurrency=$('cloudSecondaryCurrency').value||null;
+ if(!name)throw Error('請輸入旅程名稱。');if(!primaryCurrency)throw Error('請選擇主幣別。');if(secondaryCurrency&&primaryCurrency===secondaryCurrency)throw Error('主幣別與副幣別不可相同。');
  const {data,error}=await sb.from('trips').insert({user_id:cloudUser.id,trip_name:name,base_currency:primaryCurrency,secondary_currency:secondaryCurrency}).select('id').single();if(error)throw error;
  $('cloudCreateTripModal').style.display='none';await cloudSetTrip(data.id);$('cloudDrawer').style.display='none';cloudMessage('旅程建立成功。旅程 ID：'+data.id,true);
 }catch(e){cloudMessage(e.message||String(e));}};
@@ -555,6 +557,7 @@ async function cloudRefreshCurrencyAdmin(){
 async function cloudProfileAvatarUrl(path){if(!path)return '';let clean=String(path).trim();if(/^https?:\/\//i.test(clean)){const marker='/storage/v1/object/';const idx=clean.indexOf(marker);if(idx<0)return clean;clean=clean.slice(idx+marker.length).replace(/^(public|sign|authenticated)\/avatars\//,'').split('?')[0];}clean=decodeURIComponent(clean).replace(/^\/+/, '').replace(/^avatars\//,'');if(!clean||clean.includes('..'))throw new Error('頭像路徑格式錯誤');const {data,error}=await sb.storage.from('avatars').createSignedUrl(clean,3600);if(error)throw error;if(!data?.signedUrl||!/[?&]token=/.test(data.signedUrl))throw new Error('Supabase 未回傳有效的頭像 token，請確認 avatars bucket 權限與檔案路徑');return data.signedUrl;}
 async function cloudOpenProfile(){try{$('cloudProfileName').value=cloudProfile?.display_name||'';$('cloudProfileShowName').checked=cloudProfile?.show_display_name!==false;$('cloudProfileShowAvatar').checked=cloudProfile?.show_avatar!==false;$('cloudProfileAvatarPreview').src=cloudProfile?.avatar_path?await cloudProfileAvatarUrl(cloudProfile.avatar_path):'';$('cloudProfileStatus').textContent='';$('cloudProfileModal').style.display='flex';}catch(e){$('cloudProfileStatus').textContent=e.message||String(e);}}
 $('cloudProfileOpen').onclick=cloudOpenProfile;$('cloudProfileClose').onclick=()=>$('cloudProfileModal').style.display='none';
+$('cloudProfileAvatarFile').addEventListener('change',()=>{const file=$('cloudProfileAvatarFile').files?.[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)){ $('cloudProfileStatus').textContent='請上傳 PNG、JPG 或 WebP 圖片。';$('cloudProfileStatus').style.color='#a83b3b';return;}const reader=new FileReader();reader.onload=()=>{$('cloudProfileAvatarPreview').src=String(reader.result||'');$('cloudProfileStatus').textContent='新頭像預覽（尚未儲存）';$('cloudProfileStatus').style.color='#245b43';};reader.readAsDataURL(file);});
 // At least one public identity element must remain enabled.
 $('cloudProfileShowName').onchange=()=>{if(!$('cloudProfileShowName').checked&&!$('cloudProfileShowAvatar').checked){$('cloudProfileShowAvatar').checked=true;$('cloudProfileStatus').textContent='名稱與頭像至少需選擇一項顯示。';}};
 $('cloudProfileShowAvatar').onchange=()=>{if(!$('cloudProfileShowAvatar').checked&&!$('cloudProfileShowName').checked){$('cloudProfileShowName').checked=true;$('cloudProfileStatus').textContent='名稱與頭像至少需選擇一項顯示。';}};
@@ -659,7 +662,7 @@ $('customType').oninput=()=>{
 applyEntryType(entryPrefs.type);
 if(!['餐飲','購物','交通'].includes(entryPrefs.type)&&entryPrefs.type!=='自訂')$('customType').value=entryPrefs.type;
 setDateMode('today');
-document.querySelectorAll('#currencySeg button').forEach(b=>b.onclick=()=>{entryCurrency=b.dataset.value;setActive('currencySeg',entryCurrency)});
+document.querySelectorAll('#currencySeg button').forEach(b=>b.onclick=()=>{entryCurrency=payerIsPublic?(cloudTrip?.base_currency||'JPY'):b.dataset.value;if(payerIsPublic&&entryCurrency!==b.dataset.value)cloudMessage('公費付款只能使用主幣別，已自動切回 '+entryCurrency,true);setActive('currencySeg',entryCurrency)});
 document.querySelectorAll('#overviewCurrency button').forEach(b=>b.onclick=()=>{overviewCurrencyValue=b.dataset.value;setActive('overviewCurrency',overviewCurrencyValue);render()});
 document.querySelectorAll('#overviewFilter button').forEach(b=>b.onclick=()=>{overviewPerson=b.dataset.value;setActive('overviewFilter',overviewPerson);renderOverview()});
 document.querySelectorAll('#mealSeg button').forEach(b=>b.onclick=()=>{meal=b.dataset.value;setActive('mealSeg',meal)});
@@ -691,7 +694,7 @@ $('fundForm').onsubmit=e=>{
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='shopping'){refreshShoppingCurrencyOptions();loadShopping();}});
 // Private, trip-scoped shopping requests stored in Supabase.
 let shoppingRows=[],shoppingEditId=null;
-function shoppingCurrencies(){const base=cloudTrip?.base_currency||'JPY',secondary=cloudTrip?.secondary_currency||'TWD';return [...new Set([base,secondary].filter(Boolean))];}
+function shoppingCurrencies(){const base=cloudTrip?.base_currency||'JPY',secondary=cloudTrip?.secondary_currency||'';return [...new Set([base,secondary].filter(Boolean))];}
 function refreshShoppingCurrencyOptions(){const sel=$('shoppingCurrency');if(!sel)return;const prev=sel.value;sel.innerHTML=shoppingCurrencies().map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');sel.value=shoppingCurrencies().includes(prev)?prev:(cloudTrip?.base_currency||'JPY');}
 async function shoppingImageUrl(path){if(!path)return '';const {data,error}=await sb.storage.from('shopping-images').createSignedUrl(path,3600);if(error)throw error;return data?.signedUrl||'';}
 async function loadShopping(){if(!cloudUser||!cloudTripId){$('shoppingList').innerHTML='<div class="empty">請先登入並選擇旅程。</div>';return;}try{const {data,error}=await sb.from('shopping_requests').select('id,trip_id,user_id,commit,amount,currency_code,image_path,created_at,updated_at').eq('trip_id',cloudTripId).eq('user_id',cloudUser.id).order('created_at',{ascending:false});if(error)throw error;shoppingRows=data||[];const rows=await Promise.all(shoppingRows.map(async r=>{let img='';try{img=await shoppingImageUrl(r.image_path)}catch(_){}return `<div class="item" style="align-items:flex-start;gap:10px"><div style="width:72px;flex:0 0 72px">${img?`<img src="${esc(img)}" alt="代購商品" style="width:72px;height:72px;object-fit:cover;border-radius:10px">`:'<div style="width:72px;height:72px;border-radius:10px;background:#f3eee6;display:grid;place-items:center">🛍️</div>'}</div><div class="info" style="min-width:0"><div class="name" style="white-space:normal;overflow-wrap:anywhere">${esc(r.commit)}</div><div class="meta">${esc(r.currency_code)} · ${new Date(r.created_at).toLocaleDateString('zh-TW')}</div></div><div class="amt">${fmt(r.amount,r.currency_code)}</div><div class="official-actions"><button type="button" class="btn light small-tool" data-shopping-edit="${esc(r.id)}">編輯</button><button type="button" class="btn red small-tool" data-shopping-delete="${esc(r.id)}">刪除</button></div></div>`}));$('shoppingList').innerHTML=rows.join('')||'<div class="empty">目前沒有代購項目</div>'; $('shoppingList').querySelectorAll('[data-shopping-edit]').forEach(b=>b.onclick=()=>editShopping(b.dataset.shoppingEdit));$('shoppingList').querySelectorAll('[data-shopping-delete]').forEach(b=>b.onclick=()=>deleteShopping(b.dataset.shoppingDelete));}catch(e){$('shoppingList').innerHTML=`<div class="empty">代購載入失敗：${esc(e.message||String(e))}<br>請確認已執行附上的 Supabase SQL。</div>`;}}
