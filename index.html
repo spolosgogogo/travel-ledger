@@ -13,7 +13,7 @@ header{position:relative;padding:12px 6px 20px;text-align:center}
 h1{font-size:29px;margin:7px 0 4px;letter-spacing:.04em}
 .sub{margin:0;color:var(--muted);font-size:13px}
 .snow{position:absolute;color:#c8a66b;font-size:22px}.s1{left:8%;top:8px}.s2{right:9%;top:27px}.s3{right:20%;bottom:10px;font-size:14px}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 14px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 14px}
 .tab{border:1px solid var(--line);background:#fffaf3;color:#657168;border-radius:12px;padding:10px 3px;font-size:12px;font-weight:700;cursor:pointer}
 .tab.active{background:var(--green);color:white;border-color:var(--green);box-shadow:0 4px 12px #245b4325}
 .panel{display:none;width:100%;max-width:850px;margin-left:auto;margin-right:auto}.panel.active{display:block;width:100%}
@@ -201,6 +201,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <button class="tab" data-tab="wallet">🎄 公費</button>
 <button class="tab" data-tab="history">📋 明細</button>
 <button class="tab" data-tab="archive">❄ 旅費總覽</button>
+<button class="tab" data-tab="shopping">🛍️ 代購</button>
 </nav>
 
 <section id="expense" class="panel active">
@@ -265,6 +266,18 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <div id="expenseList"></div>
 <div class="detail-clear-row"><button class="btn red small-tool" id="detailClear">清除紀錄</button><span class="note">正式紀錄與暫存明細分開保存；清除明細不會影響正式紀錄及結算。</span></div>
 </div>
+</section>
+
+<section id="shopping" class="panel">
+<div class="card"><div class="head"><h2>🛍️ 代購清單</h2><span class="pill">僅自己可見</span></div>
+<form id="shoppingForm" class="grid">
+<div class="full"><label>商品圖片（可拍照或上傳）</label><input id="shoppingImage" type="file" accept="image/*" capture="environment"></div>
+<div class="full"><label>Commit</label><input id="shoppingCommit" maxlength="160" placeholder="商品／代購內容" required></div>
+<div><label>金額</label><input id="shoppingAmount" type="number" min="0.01" step="any" placeholder="輸入金額" required></div>
+<div><label>幣別</label><select id="shoppingCurrency" required></select></div>
+<button class="btn wide full" type="submit">＋ 新增代購</button>
+</form><p class="note">代購項目僅登入者本人可查看與管理，資料依目前旅程分開儲存。</p></div>
+<div class="card"><div class="head"><h2>我的代購項目</h2><button id="shoppingRefresh" type="button" class="btn light small-tool">重新整理</button></div><div id="shoppingList"><div class="empty">載入代購項目中…</div></div></div>
 </section>
 
 <section id="archive" class="panel">
@@ -375,14 +388,16 @@ async function cloudFetchTrips(){
 async function cloudLoadExpenseMembers(tripId){
  const {data:tm,error}=await sb.from('trip_members').select('user_id,member_role,joined_at').eq('trip_id',tripId).order('joined_at');
  if(error)throw error;
- const ids=[...new Set((tm||[]).map(m=>m.user_id).filter(Boolean))];
+ const uniqueTm=[...new Map((tm||[]).filter(m=>m.user_id).map(m=>[m.user_id,m])).values()];
+ const ids=[...new Set(uniqueTm.map(m=>m.user_id).filter(Boolean))];
  let profiles=[];
  if(ids.length){const {data,error:pe}=await sb.from('profiles').select('id,display_name,avatar_path,show_display_name').in('id',ids);if(pe)throw pe;profiles=data||[];}
  const byId=new Map(profiles.map(p=>[p.id,p]));
  tripExpenseMembers=[];
- for(const m of (tm||[])){
+ for(const m of uniqueTm){
   const profile=byId.get(m.user_id)||{};
-  let label=(profile.display_name||'').trim();
+  const actualLabel=(profile.display_name||'').trim();
+  let label=profile.show_display_name===false?(m.user_id===cloudUser?.id?'我':`旅伴${tripExpenseMembers.length+1}`):actualLabel;
   if(!label)label=m.user_id===cloudUser?.id?'我':`旅伴${tripExpenseMembers.length+1}`;
   let avatarUrl='';
   if(profile.avatar_path){try{avatarUrl=await cloudProfileAvatarUrl(profile.avatar_path);}catch(_){avatarUrl='';}}
@@ -417,7 +432,7 @@ function renderExpenseMemberPickers(){
 
 async function cloudSetTrip(id){
  const {data:trip,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,user_id,created_at').eq('id',id).single();if(error)throw error;
- cloudTrip=trip;cloudTripId=id;cloudRecordId=null;await cloudLoadExpenseMembers(id);$('cloudInfo').textContent=(trip.trip_name||'旅行小帳本')+' · 共編中（'+(cloudProfile?.display_name||cloudUser.email||'使用者')+'）';
+ cloudTrip=trip;cloudTripId=id;cloudRecordId=null;refreshShoppingCurrencyOptions();await cloudLoadExpenseMembers(id);$('cloudInfo').textContent=(trip.trip_name||'旅行小帳本')+' · 共編中（'+(cloudProfile?.display_name||cloudUser.email||'使用者')+'）';
 const primary=trip.base_currency||'JPY',secondary=trip.secondary_currency||(primary==='JPY'?'TWD':'JPY');
 entryCurrency=primary;overviewCurrencyValue=primary;
 await cloudRenderCurrencyButtons(primary,secondary);if($('source')?.value==='wallet'){entryCurrency=primary;setActive('currencySeg',primary);}
@@ -450,12 +465,12 @@ async function cloudRefreshShareManager(){
   $('cloudShareOwnerTools').style.display=owner?'block':'none';if($('cloudTripRename'))$('cloudTripRename').style.display=owner?'block':'none';
   $('cloudShareTripTitle').textContent=(cloudTrip?.trip_name||'目前旅程')+(owner?'（Owner）':'（Editor）');
   const {data:members,error}=await sb.from('trip_members').select('user_id,member_role,joined_at').eq('trip_id',cloudTripId).order('joined_at');if(error)throw error;
-  const memberIds=[...new Set((members||[]).map(m=>m.user_id).filter(Boolean))];let memberProfiles=[];if(memberIds.length){const {data:mp,error:me}=await sb.from('profiles').select('id,display_name,avatar_path,show_display_name').in('id',memberIds);if(me)throw me;memberProfiles=mp||[];}const memberProfileMap=new Map(memberProfiles.map(p=>[p.id,p]));
+  const uniqueMembers=[...new Map((members||[]).filter(m=>m.user_id).map(m=>[m.user_id,m])).values()];const memberIds=[...new Set(uniqueMembers.map(m=>m.user_id).filter(Boolean))];let memberProfiles=[];if(memberIds.length){const {data:mp,error:me}=await sb.from('profiles').select('id,display_name,avatar_path,show_display_name').in('id',memberIds);if(me)throw me;memberProfiles=mp||[];}const memberProfileMap=new Map(memberProfiles.map(p=>[p.id,p]));
   const box=$('cloudMembersList');box.innerHTML='';
-  if(!members?.length)box.innerHTML='<p style="font-size:12px;color:#777">尚無成員資料。</p>';
-  for(const m of (members||[])){
+  if(!uniqueMembers.length)box.innerHTML='<p style="font-size:12px;color:#777">尚無成員資料。</p>';
+  for(const m of uniqueMembers){
    const row=document.createElement('div');row.style.cssText='border:1px solid #e5e0d8;border-radius:9px;padding:8px;margin:6px 0;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px';
-   const profile=memberProfileMap.get(m.user_id)||{};const displayName=(profile.display_name||'').trim()||(m.user_id===cloudUser.id?'我':`旅伴 ${((members||[]).findIndex(x=>x.user_id===m.user_id)+1)}`);const identity=document.createElement('div');identity.style.cssText='display:flex;align-items:center;gap:8px;min-width:0';if(profile.avatar_path){try{const avatar=document.createElement('img');avatar.src=await cloudProfileAvatarUrl(profile.avatar_path);avatar.alt='';avatar.style.cssText='width:34px;height:34px;border-radius:50%;object-fit:cover';avatar.onerror=()=>avatar.style.display='none';identity.appendChild(avatar);}catch(_){}}const label=document.createElement('span');label.textContent=displayName+' · '+(m.member_role==='owner'?'Owner':'Editor');label.style.fontSize='14px';label.style.lineHeight='1.5';identity.appendChild(label);row.appendChild(identity);
+   const profile=memberProfileMap.get(m.user_id)||{};const actualName=(profile.display_name||'').trim();const displayName=profile.show_display_name===false?(m.user_id===cloudUser.id?'我':`旅伴 ${uniqueMembers.findIndex(x=>x.user_id===m.user_id)+1}`):(actualName||(m.user_id===cloudUser.id?'我':`旅伴 ${uniqueMembers.findIndex(x=>x.user_id===m.user_id)+1}`));const identity=document.createElement('div');identity.style.cssText='display:flex;align-items:center;gap:8px;min-width:0';if(profile.avatar_path){try{const avatar=document.createElement('img');avatar.src=await cloudProfileAvatarUrl(profile.avatar_path);avatar.alt='';avatar.style.cssText='width:34px;height:34px;border-radius:50%;object-fit:cover';avatar.onerror=()=>avatar.style.display='none';identity.appendChild(avatar);}catch(_){}}const label=document.createElement('span');label.textContent=displayName+' · '+(m.member_role==='owner'?'Owner':'Editor');label.style.fontSize='14px';label.style.lineHeight='1.5';identity.appendChild(label);row.appendChild(identity);
    if(owner&&m.member_role!=='owner'&&m.user_id!==cloudUser.id){const btn=document.createElement('button');btn.className='btn red';btn.style.cssText='margin:0;padding:4px 7px;font-size:11px';btn.textContent='移除';btn.onclick=async()=>{if(!confirm('確定移除此旅程成員？移除後對方將無法存取此旅程。'))return;try{const {error}=await sb.from('trip_members').delete().eq('trip_id',cloudTripId).eq('user_id',m.user_id);if(error)throw error;await cloudRefreshShareManager();cloudMessage('已移除旅程成員。',true);}catch(e){cloudMessage(e.message||String(e));}};row.appendChild(btn);}
    box.appendChild(row);
   }
@@ -665,7 +680,18 @@ $('fundForm').onsubmit=e=>{
  people.forEach(person=>{const record={id:crypto.randomUUID(),date,payer:person,payerId:person,amount:each,currency:(cloudTrip?.base_currency||'JPY'),joint:jointFund,groupAmount:jointFund?amount:undefined,createdAt};state.funds.push(clone(record));addOfficial('fund',record)});
  save();$('fAmount').value='';render();
 };
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='shopping'){refreshShoppingCurrencyOptions();loadShopping();}});
+// Private, trip-scoped shopping requests stored in Supabase.
+let shoppingRows=[],shoppingEditId=null;
+function shoppingCurrencies(){const base=cloudTrip?.base_currency||'JPY',secondary=cloudTrip?.secondary_currency||'TWD';return [...new Set([base,secondary].filter(Boolean))];}
+function refreshShoppingCurrencyOptions(){const sel=$('shoppingCurrency');if(!sel)return;const prev=sel.value;sel.innerHTML=shoppingCurrencies().map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');sel.value=shoppingCurrencies().includes(prev)?prev:(cloudTrip?.base_currency||'JPY');}
+async function shoppingImageUrl(path){if(!path)return '';const {data,error}=await sb.storage.from('shopping-images').createSignedUrl(path,3600);if(error)throw error;return data?.signedUrl||'';}
+async function loadShopping(){if(!cloudUser||!cloudTripId){$('shoppingList').innerHTML='<div class="empty">請先登入並選擇旅程。</div>';return;}try{const {data,error}=await sb.from('shopping_requests').select('id,trip_id,user_id,commit,amount,currency_code,image_path,created_at,updated_at').eq('trip_id',cloudTripId).eq('user_id',cloudUser.id).order('created_at',{ascending:false});if(error)throw error;shoppingRows=data||[];const rows=await Promise.all(shoppingRows.map(async r=>{let img='';try{img=await shoppingImageUrl(r.image_path)}catch(_){}return `<div class="item" style="align-items:flex-start;gap:10px"><div style="width:72px;flex:0 0 72px">${img?`<img src="${esc(img)}" alt="代購商品" style="width:72px;height:72px;object-fit:cover;border-radius:10px">`:'<div style="width:72px;height:72px;border-radius:10px;background:#f3eee6;display:grid;place-items:center">🛍️</div>'}</div><div class="info" style="min-width:0"><div class="name" style="white-space:normal;overflow-wrap:anywhere">${esc(r.commit)}</div><div class="meta">${esc(r.currency_code)} · ${new Date(r.created_at).toLocaleDateString('zh-TW')}</div></div><div class="amt">${fmt(r.amount,r.currency_code)}</div><div class="official-actions"><button type="button" class="btn light small-tool" data-shopping-edit="${esc(r.id)}">編輯</button><button type="button" class="btn red small-tool" data-shopping-delete="${esc(r.id)}">刪除</button></div></div>`}));$('shoppingList').innerHTML=rows.join('')||'<div class="empty">目前沒有代購項目</div>'; $('shoppingList').querySelectorAll('[data-shopping-edit]').forEach(b=>b.onclick=()=>editShopping(b.dataset.shoppingEdit));$('shoppingList').querySelectorAll('[data-shopping-delete]').forEach(b=>b.onclick=()=>deleteShopping(b.dataset.shoppingDelete));}catch(e){$('shoppingList').innerHTML=`<div class="empty">代購載入失敗：${esc(e.message||String(e))}<br>請確認已執行附上的 Supabase SQL。</div>`;}}
+async function saveShopping(e){e.preventDefault();try{if(!cloudUser||!cloudTripId)throw Error('請先登入並選擇旅程。');const commit=$('shoppingCommit').value.trim(),amount=Number($('shoppingAmount').value),currency_code=$('shoppingCurrency').value;if(!commit)throw Error('請輸入 Commit 內容。');if(!(amount>0))throw Error('金額必須大於 0。');if(!shoppingCurrencies().includes(currency_code))throw Error('幣別需為旅程主幣別或副幣別。');const existing=shoppingRows.find(r=>r.id===shoppingEditId);let image_path=existing?.image_path||null;const file=$('shoppingImage').files?.[0];if(file){if(file.size>8*1024*1024)throw Error('商品圖片不可超過 8 MB。');if(!file.type.startsWith('image/'))throw Error('請選擇圖片檔案。');const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';image_path=`${cloudUser.id}/${cloudTripId}/${shoppingEditId||crypto.randomUUID()}.${ext}`;const {error:upErr}=await sb.storage.from('shopping-images').upload(image_path,file,{upsert:true,contentType:file.type});if(upErr)throw upErr;}const row={trip_id:cloudTripId,user_id:cloudUser.id,commit,amount,currency_code,image_path,updated_at:new Date().toISOString()};let result;if(shoppingEditId){result=await sb.from('shopping_requests').update(row).eq('id',shoppingEditId).eq('trip_id',cloudTripId).eq('user_id',cloudUser.id);}else{result=await sb.from('shopping_requests').insert(row);}if(result.error)throw result.error;$('shoppingForm').reset();shoppingEditId=null;$('shoppingForm').querySelector('button[type="submit"]').textContent='＋ 新增代購';refreshShoppingCurrencyOptions();await loadShopping();}catch(e){alert(e.message||String(e));}}
+function editShopping(id){const r=shoppingRows.find(x=>x.id===id);if(!r)return;shoppingEditId=id;$('shoppingCommit').value=r.commit;$('shoppingAmount').value=r.amount;refreshShoppingCurrencyOptions();$('shoppingCurrency').value=r.currency_code;$('shoppingForm').querySelector('button[type="submit"]').textContent='儲存修改';$('shoppingImage').value='';$('shoppingForm').scrollIntoView({behavior:'smooth',block:'start'});}
+async function deleteShopping(id){const r=shoppingRows.find(x=>x.id===id);if(!r||!confirm(`確定刪除代購項目「${r.commit}」？`))return;try{const {error}=await sb.from('shopping_requests').delete().eq('id',id).eq('trip_id',cloudTripId).eq('user_id',cloudUser.id);if(error)throw error;if(r.image_path){const {error:storageError}=await sb.storage.from('shopping-images').remove([r.image_path]);if(storageError)console.warn('image cleanup failed',storageError);}await loadShopping();}catch(e){alert(e.message||String(e));}}
+$('shoppingForm').addEventListener('submit',saveShopping);$('shoppingRefresh').onclick=loadShopping;
+
 
 function renderOverview(){
  const cur=overviewCurrencyValue,selected=overviewPerson,s={own:0,shared:0,reimburse:0,fund:0,advanceOutflow:0};
