@@ -183,6 +183,17 @@ body.hide-trip-member-names #overviewFilter .overview-all-label{display:inline!i
 body.hide-trip-member-names #payerSeg .member-choice,body.hide-trip-member-names #participantSeg .member-choice{justify-content:center!important;align-items:center!important;}
 .tabs{width:100%!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;}
 .tab{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;}
+
+/* v33 corrections */
+body.hide-trip-member-names #overviewFilter button[data-value="all"]{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-height:58px!important;min-width:58px!important;padding:8px 10px!important;}
+body.hide-trip-member-names #overviewFilter button[data-value="all"] .overview-all-label{display:inline!important;font-size:14px!important;font-weight:800!important;line-height:1.25!important;}
+body.hide-trip-member-names #overviewFilter button:not([data-value="all"]){display:flex!important;align-items:center!important;justify-content:center!important;}
+body.hide-trip-member-names #overviewFilter button:not([data-value="all"]) img{display:block!important;margin-left:auto!important;margin-right:auto!important;align-self:center!important;}
+#expenseForm{row-gap:10px!important;}
+#expenseForm>.btn[type="submit"]{margin-top:-2px!important;position:relative!important;}
+.tabs{display:grid!important;width:100%!important;max-width:100%!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;}
+.tabs .tab{width:100%!important;min-width:0!important;box-sizing:border-box!important;padding-left:2px!important;padding-right:2px!important;}
+@media(max-width:540px){.tabs{gap:4px!important;margin-left:0!important;margin-right:0!important;}.tabs .tab{font-size:11px!important;padding:10px 1px!important;}}
 </style>
 <style>
 #cloudShareSection.right-expanded{display:block!important;position:fixed!important;z-index:100002!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;width:min(420px,90vw)!important;height:100dvh!important;box-sizing:border-box!important;overflow:auto!important;padding:20px!important;background:#fffdf9!important;border-left:1px solid #e7ded3!important;box-shadow:-8px 0 28px #0002!important;margin:0!important;}
@@ -958,6 +969,3 @@ render();
 sb.auth.getSession().then(({data})=>cloudAuthReady(data.session)).catch(e=>cloudMessage(e.message||String(e)));
 </script>
 </body></html>
-/* v30 overview member filter: center avatar-only buttons when names are hidden */
-body.hide-trip-member-names #overviewFilter .avatar{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:4px!important;padding:7px!important;}
-body.hide-trip-member-names #overviewFilter .avatar img,body.hide-trip-member-names #overviewFilter .avatar .avatar-label{margin:0!important;flex:0 0 auto!important;}
