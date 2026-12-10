@@ -511,7 +511,7 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important}bo
 <script>
 const $=id=>document.getElementById(id), KEY='osaka_xmas_ledger_v1';
 let PEOPLE=[];
-let tripExpenseMembers=[],pickerTripId=null; // Dynamically loaded from trip_members + profiles
+let tripExpenseMembers=[],pickerTripId=null,pickerAuthUserId=null; // Dynamically loaded from trip_members + profiles
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const AVATAR={};
 const DEFAULT_PROFILE_AVATAR='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#f3eee6"/><circle cx="50" cy="36" r="19" fill="#c8b8a4"/><path d="M15 91c4-23 18-34 35-34s31 11 35 34" fill="#c8b8a4"/></svg>');
@@ -610,7 +610,7 @@ async function cloudLoadExpenseMembers(tripId){
  })).values()];
  // Labels are the persisted participant identifiers for this version of the ledger.
  PEOPLE=tripExpenseMembers.map(m=>m.id);
- if(pickerTripId!==tripId){pickerTripId=tripId;expenseParticipants=PEOPLE.slice();payer=PEOPLE[0]||'';fundPayer=PEOPLE[0]||'';overviewPerson='all';officialPayer='all';payerIsPublic=false;participantIsPublic=false;$('payerPublic')?.classList.remove('selected');$('participantPublic')?.classList.remove('selected');}
+ if(pickerTripId!==tripId){pickerTripId=tripId;const selfId=memberKey(cloudUser?.id);expenseParticipants=PEOPLE.includes(selfId)?[selfId]:(PEOPLE[0]?[PEOPLE[0]]:[]);payer=PEOPLE.includes(selfId)?selfId:(PEOPLE[0]||'');fundPayer=PEOPLE.includes(selfId)?selfId:(PEOPLE[0]||'');overviewPerson='all';officialPayer='all';payerIsPublic=false;participantIsPublic=false;$('payerPublic')?.classList.remove('selected');$('participantPublic')?.classList.remove('selected');}
  else {expenseParticipants=expenseParticipants.map(memberKey).filter(n=>PEOPLE.includes(n));if(!payer||!PEOPLE.includes(memberKey(payer)))payer=PEOPLE[0]||'';}
  renderExpenseMemberPickers();
  const filter=$('officialPayerFilter');if(filter){const orderedMembers=[...tripExpenseMembers.filter(m=>m.id===memberKey(cloudUser?.id)),...tripExpenseMembers.filter(m=>m.id!==memberKey(cloudUser?.id))];filter.innerHTML='<button type="button" class="btn light active" data-value="all">全部</button>'+orderedMembers.map(m=>`<button type="button" class="avatar" data-value="${esc(m.id)}" aria-label="篩選 ${esc(m.label)}">${m.avatarUrl?`<img src="${esc(m.avatarUrl)}" alt="${esc(m.label)}頭像">`:`<span>${esc(m.label.slice(0,2))}</span>`}</button>`).join('');filter.querySelectorAll('button').forEach(b=>b.onclick=()=>{officialPayer=b.dataset.value;setActive('officialPayerFilter',officialPayer);renderOfficialList();});}
@@ -719,7 +719,8 @@ function setLoginGateMode(mode){
  else {if(title)title.textContent='旅行小帳本｜登入';if(intro)intro.textContent='使用 Email 登入或建立帳號。核准後即可進入旅程共編。';controls.forEach(el=>{if(el)el.style.display='';});if($('cloudSignupNameField'))$('cloudSignupNameField').style.display='none';}
 }
 async function cloudAuthReady(session){
- if(!session){cloudUser=null;cloudProfile=null;cloudTripId=null;setLoginGateMode('login');$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';return;}
+ if(!session){cloudUser=null;cloudProfile=null;cloudTripId=null;pickerTripId=null;pickerAuthUserId=null;expenseParticipants=[];payerIsPublic=false;participantIsPublic=false;setLoginGateMode('login');$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';return;}
+ if(pickerAuthUserId!==String(session.user.id).toLowerCase()){pickerAuthUserId=String(session.user.id).toLowerCase();pickerTripId=null;expenseParticipants=[pickerAuthUserId];payerIsPublic=false;participantIsPublic=false;}
  cloudUser=session.user;
  try{await cloudCheckProfile();const trips=await cloudFetchTrips();const remembered=localStorage.getItem('travel_ledger_trip_id');
   let chosen=trips.find(t=>t.id===remembered)||trips[0];
@@ -1240,5 +1241,19 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important}
     overflow:hidden!important;text-overflow:ellipsis!important;
   }
   body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice .member-name{display:none!important}
+}
+</style>
+
+<style id="v45-fund-joint-hide-label-and-self-default">
+/* Public-fund investment control: preserve the round moneybag avatar; hide only its label with trip member names. */
+body.hide-trip-member-names #jointFund>span:not(.joint-moneybag){display:none!important;}
+body.hide-trip-member-names #jointFund{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;}
+body.hide-trip-member-names #jointFund .joint-moneybag{display:inline-flex!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;}
+body.hide-trip-member-names #jointFund .public-moneybag-icon{display:block!important;width:34px!important;height:34px!important;}
+@media(max-width:540px){
+ body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-height:52px!important;padding:7px 10px!important;flex:0 0 auto!important;width:auto!important;}
+ body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund>span:not(.joint-moneybag){display:none!important;}
+ body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund .joint-moneybag,
+ body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund .public-moneybag-icon{width:34px!important;height:34px!important;min-width:34px!important;flex:0 0 34px!important;}
 }
 </style>
