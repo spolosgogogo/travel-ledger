@@ -194,6 +194,15 @@ body.hide-trip-member-names #overviewFilter button:not([data-value="all"]) img{d
 .tabs{display:grid!important;width:100%!important;max-width:100%!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;}
 .tabs .tab{width:100%!important;min-width:0!important;box-sizing:border-box!important;padding-left:2px!important;padding-right:2px!important;}
 @media(max-width:540px){.tabs{gap:4px!important;margin-left:0!important;margin-right:0!important;}.tabs .tab{font-size:11px!important;padding:10px 1px!important;}}
+
+/* v34: avatar-only filters and public-fund avatar alignment */
+body.hide-trip-member-names #overviewFilter{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:8px!important;}
+body.hide-trip-member-names #overviewFilter .avatar{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:0!important;}
+body.hide-trip-member-names #overviewFilter .avatar img{margin:0!important;}
+.member-choice.public-option{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;}
+.member-choice.public-option .avatar-label{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;}
+body.hide-trip-member-names .member-choice.public-option .member-name{display:none!important;}
+body.hide-trip-member-names .member-choice.public-option .avatar-label{margin:0 auto!important;}
 </style>
 <style>
 #cloudShareSection.right-expanded{display:block!important;position:fixed!important;z-index:100002!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;width:min(420px,90vw)!important;height:100dvh!important;box-sizing:border-box!important;overflow:auto!important;padding:20px!important;background:#fffdf9!important;border-left:1px solid #e7ded3!important;box-shadow:-8px 0 28px #0002!important;margin:0!important;}
@@ -298,7 +307,7 @@ body.hide-trip-member-names #overviewFilter .overview-all-label{display:inline!i
 </section>
 
 <section id="history" class="panel">
-<div class="card"><div class="head"><h2>明細紀錄</h2><select id="filter" style="max-width:160px"><option value="all">全部紀錄</option></select></div>
+<div class="card"><div class="head"><h2>明細紀錄</h2><div style="display:flex;align-items:center;gap:6px"><button id="ledgerRefresh" type="button" class="btn light small-tool">↻ Refresh</button><select id="filter" style="max-width:160px"><option value="all">全部紀錄</option></select></div></div>
 <div id="expenseList"></div>
 <div class="detail-clear-row"><button class="btn red small-tool" id="detailClear">清除紀錄</button><span class="note">正式紀錄與暫存明細分開保存；清除明細不會影響正式紀錄及結算。</span></div>
 </div>
@@ -393,7 +402,7 @@ async function loadCloudState(){
  for(const k of ['expenses','funds','history','archives','audit'])if(!Array.isArray(state[k]))state[k]=[];
  localStorage.setItem(KEY,JSON.stringify(state));render();}finally{cloudLoadGuard=false;}
 }
-async function cloudCheckProfile(){const {data,error}=await sb.from('profiles').select('id,display_name,approval_status,account_status,role,avatar_path,show_display_name').eq('id',cloudUser.id).single();if(error)throw error;cloudProfile=data;if(data.avatar_path){try{cloudProfile.avatar_url=await cloudProfileAvatarUrl(data.avatar_path);}catch(_){cloudProfile.avatar_url='';}}if(data.approval_status!=='approved'||data.account_status!=='active'){const status=data.approval_status==='rejected'?'帳號申請已被拒絕，請聯繫管理員。':data.approval_status==='pending'?'帳號目前待管理員核准，請稍後再登入。':'帳號目前已停用，請聯繫管理員。';$('cloudGate').style.display='flex';$('cloudBar').style.display='none';cloudMessage(status);throw new Error(status);}}
+async function cloudCheckProfile(){const {data,error}=await sb.from('profiles').select('id,display_name,approval_status,account_status,role,avatar_path,show_display_name').eq('id',cloudUser.id).single();if(error)throw error;cloudProfile=data;if(data.avatar_path){try{cloudProfile.avatar_url=await cloudProfileAvatarUrl(data.avatar_path);}catch(_){cloudProfile.avatar_url='';}}if(data.approval_status!=='approved'||data.account_status!=='active'){const status=data.approval_status==='rejected'?'帳號申請已被拒絕，請聯繫管理員。':data.approval_status==='pending'?'帳號目前待管理員核准，請稍後再登入。':'帳號目前已停用，請聯繫管理員。';setLoginGateMode('login');$('cloudGate').style.display='flex';$('cloudBar').style.display='none';cloudMessage(status);throw new Error(status);}}
 let currencyCatalog=[];
 async function cloudFetchCurrencies(){
  const {data,error}=await sb.from('currencies').select('code,name,symbol,flag,is_active,sort_order').eq('is_active',true).order('sort_order',{ascending:true}).order('code',{ascending:true});
@@ -419,9 +428,9 @@ async function cloudRenderCurrencyButtons(primary,secondary){
  setActive('currencySeg',entryCurrency);setActive('overviewCurrency',overviewCurrencyValue);
 }
 async function cloudFetchTrips(){
- const {data:owned,error:e1}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,user_id,created_at').eq('user_id',cloudUser.id);if(e1)throw e1;
+ const {data:owned,error:e1}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').eq('user_id',cloudUser.id);if(e1)throw e1;
  const {data:members,error:e2}=await sb.from('trip_members').select('trip_id,joined_at,member_role').eq('user_id',cloudUser.id);if(e2)throw e2;
- let shared=[];if(members?.length){const ids=members.map(m=>m.trip_id);const {data,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,user_id,created_at').in('id',ids);if(error)throw error;shared=data||[];}
+ let shared=[];if(members?.length){const ids=members.map(m=>m.trip_id);const {data,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').in('id',ids);if(error)throw error;shared=data||[];}
  const byId=new Map();[...(owned||[]),...shared].forEach(t=>byId.set(t.id,t));return [...byId.values()].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
 }
 async function cloudLoadExpenseMembers(tripId){
@@ -477,8 +486,8 @@ function renderExpenseMemberPickers(){
  const payerChosen=payerIsPublic?'':(PEOPLE.includes(memberKey(payer))?memberKey(payer):(PEOPLE[0]||''));
  payer=payerChosen;
  const btn=(m,selected,kind)=>`<button type="button" class="avatar member-choice ${selected?'active selected':''}" data-value="${esc(m.id)}" aria-label="${kind==='payer'?'選擇付款人':'選擇分攤人'} ${esc(m.label)}">${m.avatarUrl?`<img src="${esc(m.avatarUrl)}" alt="" onerror="this.style.display='none';this.parentElement.querySelector('.avatar-label').style.display='inline-flex'">`:``}<span class="avatar-label" aria-hidden="true" style="${m.avatarUrl?'display:none':'display:inline-flex'}">👤</span><span class="member-name">${esc(m.label)}</span></button>`;
- payerBox.innerHTML=tripExpenseMembers.map(m=>btn(m,m.id===payer,'payer')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${payerIsPublic?'active selected':''}" id="payerPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費</span></button>`);
- participantBox.innerHTML=tripExpenseMembers.map(m=>btn(m,expenseParticipants.includes(m.id),'participant')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${participantIsPublic?'active selected':''}" id="participantPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費</span></button>`);
+ payerBox.innerHTML=tripExpenseMembers.map(m=>btn(m,m.id===payer,'payer')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${payerIsPublic?'active selected':''}" id="payerPublic" data-value="公費"><span class="avatar-label">👛</span><span class="member-name">公費</span></button>`);
+ participantBox.innerHTML=tripExpenseMembers.map(m=>btn(m,expenseParticipants.includes(m.id),'participant')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${participantIsPublic?'active selected':''}" id="participantPublic" data-value="公費"><span class="avatar-label">👛</span><span class="member-name">公費</span></button>`);
  payerBox.querySelectorAll('button:not(#payerPublic)').forEach(b=>b.onclick=()=>{payer=b.dataset.value;payerIsPublic=false;setActive('payerSeg',payer);$('payerPublic')?.classList.remove('active','selected');entryPrefs.payer=payer;saveEntryPrefs();});
  const payerPublicButton=$('payerPublic');if(payerPublicButton)payerPublicButton.onclick=()=>{payerIsPublic=true;payer='公費';entryCurrency=cloudTrip?.base_currency||'JPY';setActive('currencySeg',entryCurrency);payerBox.querySelectorAll('button:not(#payerPublic)').forEach(x=>x.classList.remove('active','selected'));payerPublicButton.classList.add('active','selected');expenseParticipants=[];participantIsPublic=true;participantBox.querySelectorAll('button:not(#participantPublic)').forEach(x=>x.classList.remove('active','selected'));const pp=$('participantPublic');if(pp)pp.classList.add('active','selected');entryPrefs.payer='公費';saveEntryPrefs();};
  participantBox.querySelectorAll('button:not(#participantPublic)').forEach(b=>b.onclick=()=>{const n=b.dataset.value;if(expenseParticipants.includes(n)){expenseParticipants=expenseParticipants.filter(x=>x!==n);b.classList.remove('selected','active')}else{expenseParticipants.push(n);b.classList.add('selected','active')}});
@@ -486,14 +495,14 @@ function renderExpenseMemberPickers(){
 }
 
 async function cloudSetTrip(id){
- const {data:trip,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,user_id,created_at').eq('id',id).single();if(error)throw error;
- cloudTrip=trip;cloudTripId=id;cloudRecordId=null;document.body.classList.toggle('hide-trip-member-names',trip.hide_member_names===true);refreshShoppingCurrencyOptions();await cloudLoadExpenseMembers(id);$('cloudInfo').textContent=(trip.trip_name||'旅行小帳本')+' · 共編中（'+(cloudProfile?.display_name||cloudUser.email||'使用者')+'）';
+ const {data:trip,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').eq('id',id).single();if(error)throw error;
+ cloudTrip=trip;cloudTripId=id;cloudRecordId=null;$('detailClear').style.display=trip.user_id===cloudUser.id?'':'none';document.body.classList.toggle('hide-trip-member-names',trip.hide_member_names===true);refreshShoppingCurrencyOptions();await cloudLoadExpenseMembers(id);$('cloudInfo').textContent=(trip.trip_name||'旅行小帳本')+' · 共編中（'+(cloudProfile?.display_name||cloudUser.email||'使用者')+'）';
 const primary=trip.base_currency||'JPY',secondary=trip.secondary_currency||'';
 entryCurrency=primary;overviewCurrencyValue=primary;
 await cloudRenderCurrencyButtons(primary,secondary);if($('source')?.value==='wallet'){entryCurrency=primary;setActive('currencySeg',primary);}
 localStorage.setItem('travel_ledger_trip_id',id);await loadCloudState();
  if(cloudChannel)await sb.removeChannel(cloudChannel);
- cloudChannel=sb.channel('ledger-'+id).on('postgres_changes',{event:'*',schema:'public',table:'detail_records',filter:'trip_id=eq.'+id},async payload=>{if(payload.new&&payload.new.type==='ledger_state'){await loadCloudState();}}).subscribe();
+ cloudChannel=sb.channel('ledger-'+id).on('postgres_changes',{event:'*',schema:'public',table:'detail_records',filter:'trip_id=eq.'+id},async payload=>{if(payload.new&&payload.new.type==='ledger_state'){await loadCloudState();}}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'trips',filter:'id=eq.'+id},payload=>{if(payload.new){cloudTrip={...cloudTrip,...payload.new};$('detailClear').style.display=cloudTrip.user_id===cloudUser.id?'':'none';render();}}).subscribe();
  $('cloudGate').style.display='none';$('cloudBar').style.display='flex';$('cloudInfo').textContent=(trip.trip_name||'旅程')+' · 共編中('+(cloudProfile?.display_name||cloudUser?.user_metadata?.display_name||'未設定名稱')+')';
 }
 async function cloudRefreshDrawer(){
@@ -546,21 +555,27 @@ async function cloudRefreshShareManager(){
   row.append(accept,reject);incomingBox.appendChild(row);
  }
 }
-$('cloudHideMemberNames').checked=cloudTrip?.hide_member_names===true;$('cloudHideMemberNames').onchange=async()=>{try{if(cloudTrip?.user_id!==cloudUser.id)throw Error('只有 Owner 可以修改此設定。');const value=$('cloudHideMemberNames').checked;const {data,error}=await sb.from('trips').update({hide_member_names:value}).eq('id',cloudTripId).eq('user_id',cloudUser.id).select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,user_id,created_at').single();if(error)throw error;cloudTrip=data;document.body.classList.toggle('hide-trip-member-names',value);await cloudLoadExpenseMembers(cloudTripId);render();await cloudRefreshShareManager();cloudMessage(value?'已隱藏所有成員名稱。':'已恢復顯示成員名稱。',true);}catch(e){$('cloudHideMemberNames').checked=cloudTrip?.hide_member_names===true;cloudMessage(e.message||String(e));}};
+$('cloudHideMemberNames').checked=cloudTrip?.hide_member_names===true;$('cloudHideMemberNames').onchange=async()=>{try{if(cloudTrip?.user_id!==cloudUser.id)throw Error('只有 Owner 可以修改此設定。');const value=$('cloudHideMemberNames').checked;const {data,error}=await sb.from('trips').update({hide_member_names:value}).eq('id',cloudTripId).eq('user_id',cloudUser.id).select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').single();if(error)throw error;cloudTrip=data;document.body.classList.toggle('hide-trip-member-names',value);await cloudLoadExpenseMembers(cloudTripId);render();await cloudRefreshShareManager();cloudMessage(value?'已隱藏所有成員名稱。':'已恢復顯示成員名稱。',true);}catch(e){$('cloudHideMemberNames').checked=cloudTrip?.hide_member_names===true;cloudMessage(e.message||String(e));}};
 $('cloudInviteSend').onclick=async()=>{try{if(cloudTrip?.user_id!==cloudUser.id)throw Error('只有 Owner 可以邀請成員。');const email=$('cloudInviteEmail').value.trim().toLowerCase();if(!validEmail(email))throw Error('請輸入有效的 Email。');if(email===String(cloudUser.email||'').toLowerCase())throw Error('不能邀請自己的帳號。');const {data:existing,error:checkError}=await sb.from('trip_invitations').select('id,status').eq('trip_id',cloudTripId).ilike('invited_email',email).eq('status','pending').limit(1);if(checkError)throw checkError;if(existing?.length)throw Error('此 Email 已有待處理邀請。');const {error}=await sb.rpc('create_trip_invitation_by_email',{p_trip_id:cloudTripId,p_invited_email:email});if(error)throw error;$('cloudInviteEmail').value='';await cloudRefreshShareManager();cloudMessage('邀請已建立。對方登入後可在「收到的旅程邀請」接受。',true);}catch(e){cloudMessage(e.message||String(e));}};
 
+function setLoginGateMode(mode){
+ const title=$('cloudGate').querySelector('h2');const intro=$('cloudGate').querySelector('p');
+ const controls=[$('cloudEmail').parentElement.querySelector('label'),$('cloudEmail'),$('cloudSignupNameField'),$('cloudPassword').previousElementSibling,$('cloudPassword'),$('cloudLogin'),$('cloudSignup'),$('cloudForgot')];
+ if(mode==='loading'){if(title)title.textContent='取得帳號資訊中…';if(intro)intro.textContent='正在確認登入狀態並載入旅程資料，請稍候。';controls.forEach(el=>{if(el)el.style.display='none';});cloudMessage('🔄 取得帳號資訊中…',true);}
+ else {if(title)title.textContent='旅行小帳本｜登入';if(intro)intro.textContent='使用 Email 登入或建立帳號。核准後即可進入旅程共編。';controls.forEach(el=>{if(el)el.style.display='';});if($('cloudSignupNameField'))$('cloudSignupNameField').style.display='none';}
+}
 async function cloudAuthReady(session){
- if(!session){cloudUser=null;cloudProfile=null;cloudTripId=null;$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';return;}
+ if(!session){cloudUser=null;cloudProfile=null;cloudTripId=null;setLoginGateMode('login');$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';return;}
  cloudUser=session.user;
  try{await cloudCheckProfile();const trips=await cloudFetchTrips();const remembered=localStorage.getItem('travel_ledger_trip_id');
   let chosen=trips.find(t=>t.id===remembered)||trips[0];
   if(chosen){await cloudSetTrip(chosen.id);}else{$('cloudGate').style.display='none';$('cloudBar').style.display='flex';$('cloudInfo').textContent=(cloudProfile?.display_name||cloudUser.email||'已登入')+' · 尚無旅程，可從通知鈴鐺接受邀請';$('cloudDrawer').style.display='none';$('cloudDrawer').querySelector('h3').textContent='建立或加入旅程';await cloudRefreshDrawer();}
- }catch(e){$('cloudGate').style.display='flex';$('cloudBar').style.display='none';cloudMessage(e.message||String(e));}
+ }catch(e){setLoginGateMode('login');$('cloudGate').style.display='flex';$('cloudBar').style.display='none';cloudMessage(e.message||String(e));}
 }
 $('cloudLogin').onclick=async()=>{try{const email=$('cloudEmail').value.trim();if(!validEmail(email))throw Error('請輸入有效的 Email 格式。');cloudMessage('登入中…',true);const {data,error}=await sb.auth.signInWithPassword({email,password:$('cloudPassword').value});if(error)throw error;await cloudAuthReady(data.session);}catch(e){cloudMessage(e.message||String(e));}};
-$('cloudSignup').onclick=async()=>{try{if($('cloudSignupNameField').style.display==='none'){$('cloudSignupNameField').style.display='block';cloudMessage('請填寫顯示名稱，再按一次「建立帳號」。若 Email 已有待核准或遭拒帳號，可使用原密碼重新申請。',true);return;}const email=$('cloudEmail').value.trim().toLowerCase();if(!validEmail(email))throw Error('建立帳號必須使用有效 Email。');const displayName=$('cloudDisplayName').value.trim();if(!displayName)throw Error('請輸入顯示名稱。');const password=$('cloudPassword').value;if(password.length<6)throw Error('密碼至少需要 6 個字元。');cloudMessage('建立帳號／重新申請中…',true);const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:displayName}}});if(error)throw error;if(data.session){cloudUser=data.session.user;const {data:reapplyData,error:reapplyError}=await sb.rpc('reapply_profile_approval',{p_display_name:displayName});if(reapplyError){cloudMessage('帳號建立成功；如為既有帳號，重新申請未完成：'+reapplyError.message);return;}cloudMessage('申請已送出，顯示名稱已更新原有帳號資料，請等待管理員核准。',true);}else if(data.user){try{const {data:loginData,error:loginError}=await sb.auth.signInWithPassword({email,password});if(loginError)throw loginError;cloudUser=loginData.user;const {error:reapplyError}=await sb.rpc('reapply_profile_approval',{p_display_name:displayName});if(reapplyError)throw reapplyError;cloudMessage('重新申請已送出，顯示名稱已更新原有帳號資料，請等待管理員核准。',true);}catch(reapplyErr){cloudMessage('若此 Email 是既有待核准／被拒絕帳號，請使用該帳號原密碼登入後再申請。若是新帳號，請依 Email 驗證設定完成註冊。\n'+(reapplyErr.message||String(reapplyErr)));}}else cloudMessage('帳號建立未完成，請確認輸入資料。');}catch(e){cloudMessage(e.message||String(e));}};
+$('cloudSignup').onclick=async()=>{try{if($('cloudSignupNameField').style.display==='none'){$('cloudSignupNameField').style.display='block';cloudMessage('請填寫顯示名稱，再按一次「建立帳號」。若 Email 已有待核准或遭拒帳號，可使用原密碼重新申請。',true);return;}const email=$('cloudEmail').value.trim().toLowerCase();if(!validEmail(email))throw Error('建立帳號必須使用有效 Email。');const displayName=$('cloudDisplayName').value.trim();if(!displayName)throw Error('請輸入顯示名稱。');const password=$('cloudPassword').value;if(password.length<6)throw Error('密碼至少需要 6 個字元。');cloudMessage('建立帳號／重新申請中…',true);const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:displayName}}});if(error){const msg=String(error.message||error).toLowerCase();if(msg.includes('already registered')||msg.includes('already exists')||msg.includes('user already')){const {data:loginData,error:loginError}=await sb.auth.signInWithPassword({email,password});if(loginError)throw Error('此帳號已存在。請確認密碼後重試：'+loginError.message);cloudUser=loginData.user;const {error:reapplyError}=await sb.rpc('reapply_profile_approval',{p_display_name:displayName});if(reapplyError)throw reapplyError;cloudMessage('重新核准申請已送出，請等待管理員核准。',true);return;}throw error;}if(data.session){cloudUser=data.session.user;const {data:reapplyData,error:reapplyError}=await sb.rpc('reapply_profile_approval',{p_display_name:displayName});if(reapplyError){cloudMessage('帳號建立成功；如為既有帳號，重新申請未完成：'+reapplyError.message);return;}cloudMessage('申請已送出，顯示名稱已更新原有帳號資料，請等待管理員核准。',true);}else if(data.user){try{const {data:loginData,error:loginError}=await sb.auth.signInWithPassword({email,password});if(loginError)throw loginError;cloudUser=loginData.user;const {error:reapplyError}=await sb.rpc('reapply_profile_approval',{p_display_name:displayName});if(reapplyError)throw reapplyError;cloudMessage('重新申請已送出，顯示名稱已更新原有帳號資料，請等待管理員核准。',true);}catch(reapplyErr){cloudMessage('若此 Email 是既有待核准／被拒絕帳號，請使用該帳號原密碼登入後再申請。若是新帳號，請依 Email 驗證設定完成註冊。\n'+(reapplyErr.message||String(reapplyErr)));}}else cloudMessage('帳號建立未完成，請確認輸入資料。');}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudForgot').onclick=async()=>{try{const email=$('cloudEmail').value.trim();if(!validEmail(email))throw Error('請先在 Email 欄位輸入有效 Email。');const redirect=location.origin+location.pathname;const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirect});if(error)throw error;cloudMessage('若此 Email 已註冊，Supabase 將寄送密碼重設信。請檢查收件匣及垃圾郵件。',true);}catch(e){cloudMessage(e.message||String(e));}};
-sb.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION'){cloudAuthReady(session);}else if(event==='PASSWORD_RECOVERY'){$('cloudGate').style.display='flex';$('cloudEmail').parentElement.querySelector('label').style.display='none';$('cloudEmail').style.display='none';$('cloudSignupNameField').style.display='none';$('cloudPassword').previousElementSibling.style.display='none';$('cloudPassword').style.display='none';$('cloudLogin').style.display='none';$('cloudSignup').style.display='none';$('cloudForgot').style.display='none';$('cloudResetArea').style.display='block';cloudMessage('請設定新密碼。',true);}});
+sb.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION'){if(session)setLoginGateMode('loading');else setLoginGateMode('login');cloudAuthReady(session);}else if(event==='PASSWORD_RECOVERY'){$('cloudGate').style.display='flex';$('cloudEmail').parentElement.querySelector('label').style.display='none';$('cloudEmail').style.display='none';$('cloudSignupNameField').style.display='none';$('cloudPassword').previousElementSibling.style.display='none';$('cloudPassword').style.display='none';$('cloudLogin').style.display='none';$('cloudSignup').style.display='none';$('cloudForgot').style.display='none';$('cloudResetArea').style.display='block';cloudMessage('請設定新密碼。',true);}});
 $('cloudResetSubmit').onclick=async()=>{try{const pw=$('cloudNewPassword').value,cpw=$('cloudConfirmPassword').value;if(pw.length<6)throw Error('新密碼至少需要 6 個字元。');if(pw!==cpw)throw Error('新密碼與確認密碼不一致。');const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;$('cloudResetArea').style.display='none';cloudMessage('密碼已更新，請使用新密碼登入。',true);}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudMenuButton').onclick=async()=>{try{$('cloudDrawer').style.display='flex';await cloudRefreshDrawer();}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudDrawerClose').onclick=()=>$('cloudDrawer').style.display='none';$('cloudDrawer').onclick=e=>{if(e.target===$('cloudDrawer'))$('cloudDrawer').style.display='none';};
@@ -613,7 +628,7 @@ $('cloudBellButton').onclick=async()=>{try{$('cloudDrawer').style.display='flex'
 async function cloudRefreshBellCount(){try{const {count,error}=await sb.from('trip_invitations').select('id',{count:'exact',head:true}).eq('status','pending').ilike('invited_email',cloudUser.email||'');if(error)throw error;const n=count||0;$('cloudBellCount').textContent=String(n);$('cloudBellCount').style.display=n?'inline':'none';}catch(e){console.warn('bell count refresh failed',e);}}
 // Owner-only trip rename entry within the settings panel.
 const shareCloseBtn=document.createElement('button');shareCloseBtn.id='cloudShareClose';shareCloseBtn.className='btn light';shareCloseBtn.style.cssText='float:right;margin:0 0 8px;padding:5px 8px';shareCloseBtn.textContent='關閉設定';shareCloseBtn.onclick=()=>{cloudSharePanelOpen=false;$('cloudShareSection').style.display='none';$('cloudShareSection').classList.remove('right-expanded');};$('cloudShareSection').prepend(shareCloseBtn);
-const renameBtn=document.createElement('button');renameBtn.id='cloudTripRename';renameBtn.className='btn light';renameBtn.style.cssText='width:100%;margin:8px 0';renameBtn.textContent='✏️ 重新命名旅程';$('cloudShareSection').insertBefore(renameBtn,$('cloudShareOwnerTools'));renameBtn.onclick=async()=>{try{if(cloudTrip?.user_id!==cloudUser.id)throw Error('只有 Owner 可以重新命名旅程。');const next=prompt('輸入新的旅程名稱：',cloudTrip.trip_name||'');if(next===null)return;const name=next.trim();if(!name)throw Error('旅程名稱不可空白。');const {data,error}=await sb.from('trips').update({trip_name:name}).eq('id',cloudTripId).eq('user_id',cloudUser.id).select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,user_id,created_at').single();if(error)throw error;cloudTrip=data;await cloudRefreshDrawer();cloudMessage('旅程名稱已更新。',true);}catch(e){cloudMessage(e.message||String(e));}};
+const renameBtn=document.createElement('button');renameBtn.id='cloudTripRename';renameBtn.className='btn light';renameBtn.style.cssText='width:100%;margin:8px 0';renameBtn.textContent='✏️ 重新命名旅程';$('cloudShareSection').insertBefore(renameBtn,$('cloudShareOwnerTools'));renameBtn.onclick=async()=>{try{if(cloudTrip?.user_id!==cloudUser.id)throw Error('只有 Owner 可以重新命名旅程。');const next=prompt('輸入新的旅程名稱：',cloudTrip.trip_name||'');if(next===null)return;const name=next.trim();if(!name)throw Error('旅程名稱不可空白。');const {data,error}=await sb.from('trips').update({trip_name:name}).eq('id',cloudTripId).eq('user_id',cloudUser.id).select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').single();if(error)throw error;cloudTrip=data;await cloudRefreshDrawer();cloudMessage('旅程名稱已更新。',true);}catch(e){cloudMessage(e.message||String(e));}};
 
 // Signup name input is required only for account creation, never for ordinary login.
 $('cloudLogin').addEventListener('click',()=>{$('cloudSignupNameField').style.display='none';});
@@ -625,7 +640,7 @@ const memberById=id=>tripExpenseMembers.find(m=>m.id===id);
 const memberByLabel=label=>tripExpenseMembers.find(m=>m.label===label);
 const memberLabel=key=>key==='公費'?'公費':(cloudTrip?.hide_member_names===true?'':(memberById(key)?.ledgerLabel||memberByLabel(key)?.ledgerLabel||memberById(key)?.label||memberByLabel(key)?.label||String(key||'未設定')));
 const memberKey=value=>value==='公費'?'公費':(memberById(value)?.id||memberByLabel(value)?.id||value||'');
-const avatar=p=>{const m=memberById(p)||memberByLabel(p);const own=m?.avatarUrl||'';return own?`<img src="${esc(own)}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%;vertical-align:middle;display:inline-block;margin-right:6px">`:`<span class="avatar-label" aria-hidden="true" style="display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;vertical-align:middle;font-size:13px;margin-right:6px">${esc(memberLabel(p).slice(0,2))}</span>`;};
+const avatar=p=>{if(memberKey(p)==='公費')return `<span class="avatar-label public-purse-avatar" aria-hidden="true" style="display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;vertical-align:middle;font-size:20px;margin-right:6px">👛</span>`;const m=memberById(p)||memberByLabel(p);const own=m?.avatarUrl||'';return own?`<img src="${esc(own)}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%;vertical-align:middle;display:inline-block;margin-right:6px">`:`<span class="avatar-label" aria-hidden="true" style="display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;vertical-align:middle;font-size:13px;margin-right:6px">${esc(memberLabel(p).slice(0,2))}</span>`;};
 const clone=x=>JSON.parse(JSON.stringify(x));
 function logAction(action,kind,data,oldData=null){state.audit.unshift({id:crypto.randomUUID(),action,kind,at:new Date().toISOString(),data:clone(data||{}),oldData:oldData?clone(oldData):null})}
 function setActive(group,value){document.querySelectorAll('#'+group+' button').forEach(b=>b.classList.toggle('active',b.dataset.value===value))}
@@ -872,21 +887,23 @@ function renderDetailList(){
  const options=[...typeSet].sort((a,b)=>a==='__fund__'?-1:b==='__fund__'?1:a.localeCompare(b,'zh-Hant'));
  filter.innerHTML='<option value="all">全部紀錄</option>'+options.map(v=>`<option value="${esc(v)}">${v==='__fund__'?'公費投入':esc(v)}</option>`).join('');
  filter.value=options.includes(current)||current==='all'?current:'all';
+ const clearAt=cloudTrip?.detail_clear_at?new Date(cloudTrip.detail_clear_at).getTime():0;
  const records=[
   ...state.expenses.map(x=>({data:x,type:String(x.type||'未分類'),fund:false})),
   ...state.funds.map(x=>({data:x,type:'__fund__',fund:true}))
- ].filter(r=>filter.value==='all'||r.type===filter.value);
+ ].filter(r=>(!clearAt||new Date(r.data?.createdAt||0).getTime()>clearAt)&&(filter.value==='all'||r.type===filter.value));
  const groups={};records.forEach(r=>{const day=r.data.date||'未設定日期';(groups[day]??=[]).push(r)});
  const days=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
  const body=days.map((day,i)=>{
-  const items=groups[day].map(({data:x,fund})=>{
+  const items=groups[day].slice().sort((a,b)=>String(b.data?.createdAt||'').localeCompare(String(a.data?.createdAt||''))).map(({data:x,fund})=>{
    const mode=fund?'公費投入':(x.source==='split'?'依所選對象分攤':'消費');
    const pay=fund?`${avatar(x.payer)}${esc(memberLabel(x.payer))}`:`${avatar(expensePayer(x))}${esc(memberLabel(expensePayer(x)))}`;
    const participants=fund?[]:expenseParticipantsKeys(x);
    const burden=!fund&&participants.length?` · 分攤 ${participants.map(n=>`${avatar(n)}${esc(memberLabel(n))}`).join('　')}`:'';
    const name=fund?'公費投入':(x.name||x.type||'消費');
    const typeLabel=fund?'公費投入':(x.type||'未分類');
-   return `<div class="item"><div class="date"><b>${day==='未設定日期'?'—':Number(day.slice(8,10))||'—'}</b><small>${day==='未設定日期'?'':Number(day.slice(5,7))+'月'}</small></div><div class="info"><div class="name">${esc(name)}</div><div class="meta">${esc(x.date||'')}${timeText(x.createdAt)?' '+timeText(x.createdAt):''} · ${esc(typeLabel)} · ${mode} · ${fund?'投入人':'付款人'} ${pay}${burden}</div></div><div class="amt">${fmt(x.amount,x.currency||'JPY')}</div></div>`;
+   const mealLabel=!fund&&x.meal?` · 🍽️ ${esc(x.meal)}`:'';
+   return `<div class="item"><div class="date"><b>${day==='未設定日期'?'—':Number(day.slice(8,10))||'—'}</b><small>${day==='未設定日期'?'':Number(day.slice(5,7))+'月'}</small></div><div class="info"><div class="name">${esc(name)}</div><div class="meta">${esc(x.date||'')}${timeText(x.createdAt)?' '+timeText(x.createdAt):''} · ${esc(typeLabel)}${mealLabel} · ${mode} · ${fund?'投入人':'付款人'} ${pay}${burden}</div></div><div class="amt">${fmt(x.amount,x.currency||'JPY')}</div></div>`;
   }).join('');
   return `<details class="day-group" ${i===0?'open':''}><summary>${esc(day)}（${groups[day].length}筆）</summary><div class="day-items">${items}</div></details>`;
  }).join('');
@@ -909,14 +926,16 @@ function render(){
 }
 $('filter').onchange=renderDetailList;
 
-$('detailClear').onclick=()=>{
- const c=prompt('要清除哪個期間的明細？\n1 = 過去一小時\n2 = 今天\n3 = 全部\n\n請輸入 1、2 或 3：');if(!c)return;
- const range=c==='1'?'hour':c==='2'?'today':c==='3'?'all':null;if(!range){alert('請輸入 1、2 或 3');return}
- const cutoff=range==='hour'?Date.now()-3600000:range==='today'?new Date(new Date().setHours(0,0,0,0)).getTime():0;
- const re=state.expenses.filter(x=>new Date(x.createdAt||0).getTime()>=cutoff),rf=state.funds.filter(x=>new Date(x.createdAt||0).getTime()>=cutoff);
- if(!confirm(`確定清除暫存明細 ${re.length+rf.length} 筆？正式旅費總覽與結算不會受到影響。`))return;
- state.expenses=state.expenses.filter(x=>!re.includes(x));state.funds=state.funds.filter(x=>!rf.includes(x));logAction('清除明細','暫存資料',{amount:re.length+rf.length,name:'清除暫存明細'});save();render();
+$('detailClear').onclick=async()=>{
+ if(!cloudUser||!cloudTripId||cloudTrip?.user_id!==cloudUser.id){alert('只有 Owner 可以清除明細。');return;}
+ if(!confirm('確定清除目前所有明細畫面？此操作會設定雲端清除時間，不會實際刪除歷史資料。清除後 Owner 與成員新增的明細都會正常顯示。'))return;
+ try{
+  const cutoff=new Date().toISOString();
+  const {data,error}=await sb.from('trips').update({detail_clear_at:cutoff}).eq('id',cloudTripId).eq('user_id',cloudUser.id).select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').single();
+  if(error)throw error;cloudTrip=data;render();cloudMessage('明細已清除（採用雲端時間截點，資料保留）。',true);
+ }catch(e){alert('清除明細失敗：'+(e.message||String(e)));}
 };
+$('ledgerRefresh').onclick=async()=>{const b=$('ledgerRefresh');b.disabled=true;b.textContent='↻ 更新中…';try{if(cloudTripId){await loadCloudState();const {data,error}=await sb.from('trips').select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').eq('id',cloudTripId).single();if(error)throw error;cloudTrip=data;}render();cloudMessage('明細已重新讀取雲端資料。',true);}catch(e){cloudMessage('重新整理失敗：'+(e.message||String(e)));}finally{b.disabled=false;b.textContent='↻ Refresh';}};
 $('operationLogToggle').textContent='操作歷程';$('operationLogToggle').onclick=()=>{$('operationLog').classList.toggle('hide');$('operationLogToggle').textContent=$('operationLog').classList.contains('hide')?'操作歷程':'收合操作歷程'};
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function csv(name,rows){download(name,'\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
