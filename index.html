@@ -1203,3 +1203,42 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important}
   body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice .member-name{display:none!important}
 }
 </style>
+
+<style id="v44-mobile-fund-payer-horizontal-avatar-left-text-right">
+@media (max-width:540px){
+  /* Match the ordinary payer buttons: portrait at left, label at right.
+     Let each choice take its natural width instead of stretching across the row. */
+  .fund-choice-row{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:flex-start!important;flex-wrap:wrap!important;gap:7px!important;
+    width:100%!important;min-width:0!important;
+  }
+  .fund-choice-row>#fundPayerSeg{display:contents!important;}
+  .fund-choice-row #fundPayerSeg>#jointFund,
+  .fund-choice-row #fundPayerSeg>.fund-member-choice{
+    display:inline-flex!important;flex:0 0 auto!important;
+    width:auto!important;min-width:0!important;max-width:100%!important;
+    min-height:52px!important;height:auto!important;box-sizing:border-box!important;
+    flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+    gap:8px!important;padding:7px 10px!important;
+    white-space:nowrap!important;overflow:visible!important;border-radius:14px!important;
+  }
+  .fund-choice-row #fundPayerSeg>.fund-member-choice img,
+  .fund-choice-row #fundPayerSeg>.fund-member-choice .avatar-label,
+  .fund-choice-row #fundPayerSeg>#jointFund .joint-moneybag,
+  .fund-choice-row #fundPayerSeg>#jointFund .public-moneybag-icon{
+    display:inline-flex!important;width:34px!important;height:34px!important;
+    min-width:34px!important;max-width:34px!important;flex:0 0 34px!important;
+    aspect-ratio:1/1!important;object-fit:cover!important;border-radius:50%!important;
+    align-items:center!important;justify-content:center!important;margin:0!important;
+  }
+  .fund-choice-row #fundPayerSeg>.fund-member-choice .member-name,
+  .fund-choice-row #fundPayerSeg>#jointFund>span:not(.joint-moneybag){
+    display:inline-block!important;flex:0 1 auto!important;width:auto!important;
+    max-width:120px!important;min-width:0!important;font-size:13px!important;
+    line-height:1.2!important;text-align:left!important;white-space:nowrap!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice .member-name{display:none!important}
+}
+</style>
