@@ -146,6 +146,13 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .official-avatar-filter .avatar img{width:38px!important;height:38px!important;flex:0 0 38px!important}
 .official-item .meta img{width:34px!important;height:34px!important;vertical-align:middle!important;display:inline-block!important;margin:0 5px!important}
 .official-item .meta .avatar-label{width:34px!important;height:34px!important;font-size:13px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important;margin:0 5px!important}
+
+/* v15: wallet contributor buttons have equal widths like quick-date controls */
+.fund-choice-row .avatars#fundPayerSeg{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;flex:1 1 auto!important;width:100%;}
+.fund-choice-row #fundPayerSeg>.avatar{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;min-width:0!important;min-height:60px!important;padding:8px!important;font-size:14px!important;text-align:left!important;}
+.fund-choice-row #fundPayerSeg>.avatar img,.fund-choice-row #fundPayerSeg>.avatar .avatar-label{width:38px!important;height:38px!important;flex:0 0 38px!important;object-fit:cover!important;}
+.fund-choice-row #fundPayerSeg>.avatar .member-name{font-size:14px!important;line-height:1.25!important;text-align:left!important;min-width:0!important;overflow-wrap:anywhere!important;}
+@media(max-width:540px){.fund-choice-row #fundPayerSeg{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
 </style>
 <style>
 #cloudShareSection.right-expanded{display:block!important;position:fixed!important;z-index:100002!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;width:min(420px,90vw)!important;height:100dvh!important;box-sizing:border-box!important;overflow:auto!important;padding:20px!important;background:#fffdf9!important;border-left:1px solid #e7ded3!important;box-shadow:-8px 0 28px #0002!important;margin:0!important;}
@@ -387,13 +394,18 @@ async function cloudLoadExpenseMembers(tripId){
 }
 function renderExpenseMemberPickers(){
  const payerBox=$('payerSeg'),participantBox=$('participantSeg');if(!payerBox||!participantBox)return;
+ const soloMode=tripExpenseMembers.length<=1;
+ const walletTab=document.querySelector('.tabs .tab[data-tab="wallet"]');
+ if(walletTab)walletTab.style.display=soloMode?'none':'';
+ const walletPanel=$('wallet');if(walletPanel&&soloMode&&walletPanel.classList.contains('active'))document.querySelector('.tabs .tab[data-tab="expense"]')?.click();
+ if(soloMode){payerIsPublic=false;participantIsPublic=false;expenseParticipants=PEOPLE.slice();payer=PEOPLE[0]||'';}
  const payerChosen=payerIsPublic?'':(PEOPLE.includes(memberKey(payer))?memberKey(payer):(PEOPLE[0]||''));
  payer=payerChosen;
  const btn=(m,selected,kind)=>`<button type="button" class="avatar member-choice ${selected?'active selected':''}" data-value="${esc(m.id)}" aria-label="${kind==='payer'?'選擇付款人':'選擇分攤人'} ${esc(m.label)}">${m.avatarUrl?`<img src="${esc(m.avatarUrl)}" alt="" onerror="this.style.display='none';this.parentElement.querySelector('.avatar-label').style.display='inline-flex'">`:``}<span class="avatar-label" aria-hidden="true" style="${m.avatarUrl?'display:none':'display:inline-flex'}">👤</span><span class="member-name">${esc(m.label)}</span></button>`;
- payerBox.innerHTML=tripExpenseMembers.map(m=>btn(m,m.id===payer,'payer')).join('')+`<button type="button" class="avatar member-choice public-option ${payerIsPublic?'active selected':''}" id="payerPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費（共同基金）</span></button>`;
- participantBox.innerHTML=tripExpenseMembers.map(m=>btn(m,expenseParticipants.includes(m.id),'participant')).join('')+`<button type="button" class="avatar member-choice public-option ${participantIsPublic?'active selected':''}" id="participantPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費</span></button>`;
+ payerBox.innerHTML=tripExpenseMembers.map(m=>btn(m,m.id===payer,'payer')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${payerIsPublic?'active selected':''}" id="payerPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費（共同基金）</span></button>`);
+ participantBox.innerHTML=tripExpenseMembers.map(m=>btn(m,expenseParticipants.includes(m.id),'participant')).join('')+(soloMode?'':`<button type="button" class="avatar member-choice public-option ${participantIsPublic?'active selected':''}" id="participantPublic" data-value="公費"><span class="avatar-label">💰</span><span class="member-name">公費</span></button>`);
  payerBox.querySelectorAll('button:not(#payerPublic)').forEach(b=>b.onclick=()=>{payer=b.dataset.value;payerIsPublic=false;setActive('payerSeg',payer);$('payerPublic')?.classList.remove('active','selected');entryPrefs.payer=payer;saveEntryPrefs();});
- const payerPublicButton=$('payerPublic');if(payerPublicButton)payerPublicButton.onclick=()=>{payerIsPublic=true;payer='公費';payerBox.querySelectorAll('button:not(#payerPublic)').forEach(x=>x.classList.remove('active','selected'));payerPublicButton.classList.add('active','selected');entryPrefs.payer='公費';saveEntryPrefs();};
+ const payerPublicButton=$('payerPublic');if(payerPublicButton)payerPublicButton.onclick=()=>{payerIsPublic=true;payer='公費';payerBox.querySelectorAll('button:not(#payerPublic)').forEach(x=>x.classList.remove('active','selected'));payerPublicButton.classList.add('active','selected');participantIsPublic=true;const pp=$('participantPublic');if(pp)pp.classList.add('active','selected');entryPrefs.payer='公費';saveEntryPrefs();};
  participantBox.querySelectorAll('button:not(#participantPublic)').forEach(b=>b.onclick=()=>{const n=b.dataset.value;if(expenseParticipants.includes(n)){expenseParticipants=expenseParticipants.filter(x=>x!==n);b.classList.remove('selected','active')}else{expenseParticipants.push(n);b.classList.add('selected','active')}});
  const participantPublicButton=$('participantPublic');if(participantPublicButton)participantPublicButton.onclick=()=>{participantIsPublic=!participantIsPublic;participantPublicButton.classList.toggle('selected',participantIsPublic);participantPublicButton.classList.toggle('active',participantIsPublic);};
 }
@@ -568,7 +580,8 @@ function syncLiveRecord(id,kind,data){
 function addOfficial(kind,data){state.archives.push({id:data.id,kind,data:clone(data),createdAt:data.createdAt||new Date().toISOString()});logAction('新增',kind==='fund'?'公費投入':'消費',data)}
 function walletCurrency(){return cloudTrip?.base_currency||'JPY'}
 function walletMoney(n,c=walletCurrency()){if(c==='JPY'||c==='TWD')return fmt(n,c);try{return new Intl.NumberFormat('zh-TW',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n||0));}catch(e){return c+' '+Number(n||0).toLocaleString('zh-TW',{maximumFractionDigits:2});}}
-function walletBalance(){const c=walletCurrency();return funds().filter(x=>(x.currency||'JPY')===c).reduce((s,x)=>s+Number(x.amount||0),0)-expenses().filter(x=>x.source==='wallet'&&(x.currency||'JPY')===c).reduce((s,x)=>s+Number(x.amount||0),0)}
+function walletExpenseOutflow(x){const amount=Number(x.amount||0),payer=expensePayer(x),parts=expenseParticipantsKeys(x);if(!(amount>0))return 0;if(payer==='公費')return amount;if(parts.includes('公費')&&parts.length)return amount/parts.length;return 0;}
+function walletBalance(){const c=walletCurrency();return funds().filter(x=>(x.currency||'JPY')===c).reduce((s,x)=>s+Number(x.amount||0),0)-expenses().filter(x=>(x.currency||'JPY')===c).reduce((s,x)=>s+walletExpenseOutflow(x),0)}
 
 ['eDate','fDate'].forEach(id=>{if($(id))$(id).value=today()});
 const PREF_KEY='travel_ledger_entry_preferences_v1';
@@ -638,7 +651,7 @@ setSourceMode('personal');document.querySelectorAll('#sourceSeg button').forEach
 $('expenseForm').onsubmit=e=>{
  e.preventDefault();const amount=Number($('eAmount').value),name=$('eName').value.trim(),source=$('source')?.value||'personal',type=$('eType').value.trim();if(!(amount>0)||!name||!type){if(!type){$('customType').classList.remove('hide');$('customType').focus()}return;}
  if(!expenseParticipants.length&&!participantIsPublic){alert('請至少選擇一個費用對象。');return;}
-const record={id:crypto.randomUUID(),date:$('eDate').value,type,name,meal:type==='餐飲'?meal:'',amount,currency:entryCurrency,source:'split',payer:payerIsPublic?'公費':memberKey(payer),payerId:payerIsPublic?null:memberKey(payer),participants:expenseParticipants.map(memberKey),participantIds:expenseParticipants.map(memberKey),participantIncludesPublic:participantIsPublic,allocation:'equal',owner:'',createdAt:new Date().toISOString()};
+const record={id:crypto.randomUUID(),date:$('eDate').value,type,name,meal:type==='餐飲'?meal:'',amount,currency:entryCurrency,source:payerIsPublic?'wallet':'split',payer:payerIsPublic?'公費':memberKey(payer),payerId:payerIsPublic?null:memberKey(payer),participants:expenseParticipants.map(memberKey),participantIds:expenseParticipants.map(memberKey),participantIncludesPublic:participantIsPublic,allocation:'equal',owner:'',createdAt:new Date().toISOString()};
  state.expenses.push(clone(record));addOfficial('expense',record);save();$('eName').value='';$('eAmount').value='';render();$('eName').focus();
 };
 $('fundForm').onsubmit=e=>{
@@ -671,7 +684,7 @@ function renderSettlement(){
  const debtors=accounts.filter(n=>bal[n]<-0.000001).map(n=>({name:n,amount:-bal[n]})),creditors=accounts.filter(n=>bal[n]>0.000001).map(n=>({name:n,amount:bal[n]})),transfers=[];
  debtors.forEach(d=>creditors.forEach(c=>{if(d.amount<=1e-7||c.amount<=1e-7)return;const v=Math.min(d.amount,c.amount);transfers.push({from:d.name,to:c.name,amount:v});d.amount-=v;c.amount-=v;}));
  const result=transfers.length?transfers.map(t=>`<div class="rowline"><span>${avatar(t.from)} ${esc(memberLabel(t.from))} 應付給 ${avatar(t.to)} ${esc(memberLabel(t.to))}</span><strong>${fmt(t.amount,overviewCurrencyValue)}</strong></div>`).join(''):'<div class="empty">目前個人與公費已平衡，沒有需要支付的款項。</div>';
- const detail=rows.map(r=>`<div class="rowline"><span>${esc(r.name)}｜付款：${esc(memberLabel(r.payer))}｜分攤：${r.participants.map(n=>esc(memberLabel(n))).join('、')}</span><strong>${fmt(r.share,overviewCurrencyValue)}／人</strong></div>`).join('');
+ const detail=rows.flatMap(r=>r.participants.filter(n=>n!==r.payer).map(n=>`<div class="rowline"><span>${esc(r.name)}　${avatar(n)}${esc(memberLabel(n))} <span style="color:var(--green);font-weight:700">→</span> ${avatar(r.payer)}${esc(memberLabel(r.payer))}</span><strong>${fmt(r.share,overviewCurrencyValue)}</strong></div>`)).join('');
  $('settlement').innerHTML=result+`<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--green);font-weight:750">查看分攤明細</summary>${detail||'<div class="empty">目前沒有分攤紀錄</div>'}</details>`;
 }
 function renderOfficialList(){
@@ -684,7 +697,7 @@ function renderOfficialList(){
  const groups={};rows.forEach(e=>{const day=e.data.date||'未設定日期';(groups[day]??=[]).push(e)});
  const days=Object.keys(groups).sort((a,b)=>b.localeCompare(a)),openDay=days.includes(today())?today():days[0];
  $('officialList').innerHTML=`<div class="day-controls"><button class="btn light small-tool" id="expandAllDays" type="button">全部展開</button><button class="btn light small-tool" id="collapseAllDays" type="button">全部收合</button></div>`+days.map(day=>{
-  const entries=groups[day],items=entries.map(entry=>{const d=entry.data,isFund=entry.kind==='fund',mode=isFund?'公費投入':({personal:'個人消費',wallet:'公費支付',advance:'共同費用',reimburse:'替對方代墊'}[d.source]||'消費'),payerLabel=isFund?`${avatar(d.payerId||d.payer)}投入人 ${esc(memberLabel(d.payerId||d.payer))}`:expensePayer(d)==='公費'?'付款人 公費':`${avatar(expensePayer(d))}付款人 ${esc(memberLabel(expensePayer(d)))}`,burden=Array.isArray(d.participantIds)&&d.participantIds.length?` · 分攤 ${d.participantIds.map(n=>`${avatar(n)}${esc(memberLabel(n))}`).join('　')}${d.participantIncludesPublic?'　💰公費':''}`:'',mealText=d.meal?` · ${esc(d.meal)}`:'',typeText=isFund?'公費投入':esc(d.type||'未分類');
+  const entries=groups[day],items=entries.map(entry=>{const d=entry.data,isFund=entry.kind==='fund',mode=isFund?'公費投入':({personal:'個人消費',wallet:'公費支付',advance:'共同費用',reimburse:'替對方代墊'}[d.source]||'消費'),payerLabel=isFund?`投入人 ${avatar(d.payerId||d.payer)}${esc(memberLabel(d.payerId||d.payer))}`:`付款人 ${avatar(expensePayer(d))}${esc(memberLabel(expensePayer(d)))}`,burden=Array.isArray(d.participantIds)&&d.participantIds.length?` · 分攤 ${d.participantIds.map(n=>`${avatar(n)}${esc(memberLabel(n))}`).join('　')}${d.participantIncludesPublic?'　💰公費':''}`:'',mealText=d.meal?` · ${esc(d.meal)}`:'',typeText=isFund?'公費投入':esc(d.type||'未分類');
    return `<div class="item official-item"><div class="date"><b>${day==='未設定日期'?'—':Number(day.slice(8,10))}</b><small>${day==='未設定日期'?'':Number(day.slice(5,7))+'月'}</small></div><div class="info"><div class="name" title="${esc(isFund?'公費投入':d.name||d.type||'消費')}">${esc(isFund?'公費投入':d.name||d.type||'消費')}</div><div class="meta" title="${esc(typeText+' · '+mode+' · '+(isFund?'投入人':'付款人')+(timeText(entry.createdAt)?' · '+timeText(entry.createdAt):''))}">${typeText} · ${mode} · ${payerLabel}${burden}${mealText}${timeText(entry.createdAt)?' · '+timeText(entry.createdAt):''}</div></div><div class="amt">${fmt(d.amount,d.currency||'JPY')}</div><div class="official-actions"><button class="btn light small-tool" data-edit="${esc(entry.id)}" type="button">編輯</button><button class="btn red small-tool" data-delete="${esc(entry.id)}" type="button">刪除</button></div></div>`;
   }).join('');
   return `<details class="day-group" ${day===openDay?'open':''}><summary>${esc(day)}（${entries.length}筆）</summary><div class="day-items">${items}</div></details>`;
@@ -776,9 +789,9 @@ function renderDetailList(){
  const body=days.map((day,i)=>{
   const items=groups[day].map(({data:x,fund})=>{
    const mode=fund?'公費投入':(x.source==='split'?'依所選對象分攤':'消費');
-   const pay=fund?avatar(x.payer):expensePayer(x)==='公費'?'公費':avatar(expensePayer(x));
+   const pay=fund?`${avatar(x.payer)}${esc(memberLabel(x.payer))}`:`${avatar(expensePayer(x))}${esc(memberLabel(expensePayer(x)))}`;
    const participants=fund?[]:expenseParticipantsKeys(x);
-   const burden=!fund&&participants.length?` · 分攤 ${participants.map(n=>esc(memberLabel(n))).join('、')}`:'';
+   const burden=!fund&&participants.length?` · 分攤 ${participants.map(n=>`${avatar(n)}${esc(memberLabel(n))}`).join('　')}`:'';
    const name=fund?'公費投入':(x.name||x.type||'消費');
    const typeLabel=fund?'公費投入':(x.type||'未分類');
    return `<div class="item"><div class="date"><b>${day==='未設定日期'?'—':Number(day.slice(8,10))||'—'}</b><small>${day==='未設定日期'?'':Number(day.slice(5,7))+'月'}</small></div><div class="info"><div class="name">${esc(name)}</div><div class="meta">${esc(x.date||'')}${timeText(x.createdAt)?' '+timeText(x.createdAt):''} · ${esc(typeLabel)} · ${mode} · ${fund?'投入人':'付款人'} ${pay}${burden}</div></div><div class="amt">${fmt(x.amount,x.currency||'JPY')}</div></div>`;
@@ -794,7 +807,7 @@ function render(){
  $('walletCurrencyLabel').textContent=wc+' 公費餘額';$('fCurrency').value=wc;
  $('walletJPY').textContent=walletMoney(wb,wc);$('walletJPY').style.color=wb<0?'#a83b3b':'';
  const inflows=funds().filter(f=>(f.currency||'JPY')===wc).map(f=>({id:f.id,date:f.date,createdAt:f.createdAt,kind:'in',name:'公費投入',detail:`${avatar(f.payer)}投入人 ${esc(memberLabel(f.payer))}`,amount:Number(f.amount||0)}));
- const outflows=expenses().filter(x=>x.source==='wallet'&&(x.currency||'JPY')===wc).map(x=>({id:x.id,date:x.date,createdAt:x.createdAt,kind:'out',name:x.name||x.type||'公費支出',detail:`公費支付${x.meal?' · '+esc(x.meal):''}`,amount:Number(x.amount||0)}));
+ const outflows=expenses().filter(x=>walletExpenseOutflow(x)>0&&(x.currency||'JPY')===wc).map(x=>{const payer=expensePayer(x),parts=expenseParticipantsKeys(x),out=walletExpenseOutflow(x);const detail=payer==='公費'?`付款人 ${avatar('公費')}公費`:`共同分攤 ${parts.filter(n=>n==='公費').map(n=>`${avatar(n)}${esc(memberLabel(n))}`).join(' ')}`;return {id:x.id,date:x.date,createdAt:x.createdAt,kind:'out',name:x.name||x.type||'公費支出',detail:`${detail}${x.meal?' · '+esc(x.meal):''}`,amount:out};});
  const cashflows=[...inflows,...outflows].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
  const totalIn=inflows.reduce((n,x)=>n+x.amount,0),totalOut=outflows.reduce((n,x)=>n+x.amount,0);
  $('walletFlowSummary').innerHTML=`<div class="wallet-flow-totals"><span>累計收入 <b>${walletMoney(totalIn,wc)}</b></span><span>累計支出 <b>${walletMoney(totalOut,wc)}</b></span></div>`;
