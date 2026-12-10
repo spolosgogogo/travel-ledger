@@ -333,105 +333,82 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important}bo
 .people-chips{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;min-width:0!important;max-width:100%!important;}
 
 
-/* Wallet contributor picker: use the same component anatomy as the expense payer picker. */
+/* Wallet contributor choices: equal-width buttons in a 3-column row, matching the expense picker grid. */
 #fundPayerSeg.fund-picker-grid{
-  display:flex!important;
-  flex-direction:row!important;
-  flex-wrap:nowrap!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  gap:7px!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-  padding:2px 0 7px!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  gap:8px!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  overflow:visible!important;padding:2px 0 7px!important;
   box-sizing:border-box!important;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
 }
 #fundPayerSeg.fund-picker-grid>.member-choice{
-  display:inline-flex!important;
-  flex:0 0 auto!important;
-  width:max-content!important;
-  min-width:0!important;
-  max-width:100%!important;
-  min-height:64px!important;
-  height:auto!important;
-  flex-direction:row!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  gap:8px!important;
-  padding:7px 10px!important;
-  box-sizing:border-box!important;
-  white-space:nowrap!important;
-  text-align:left!important;
-  overflow:hidden!important;
+  display:flex!important;flex:initial!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  min-height:64px!important;height:auto!important;box-sizing:border-box!important;
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:7px!important;padding:7px 8px!important;
+  white-space:nowrap!important;text-align:left!important;overflow:hidden!important;
 }
 #fundPayerSeg.fund-picker-grid>.member-choice img,
 #fundPayerSeg.fund-picker-grid>.member-choice .avatar-label{
-  display:inline-flex!important;
-  flex:0 0 36px!important;
-  width:36px!important;
-  min-width:36px!important;
-  max-width:36px!important;
-  height:36px!important;
-  min-height:36px!important;
-  max-height:36px!important;
-  aspect-ratio:1/1!important;
-  object-fit:cover!important;
-  border-radius:50%!important;
-  align-items:center!important;
-  justify-content:center!important;
-  margin:0!important;
-  overflow:hidden!important;
+  display:inline-flex!important;flex:0 0 34px!important;
+  width:34px!important;min-width:34px!important;max-width:34px!important;
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+  aspect-ratio:1/1!important;object-fit:cover!important;border-radius:50%!important;
+  align-items:center!important;justify-content:center!important;margin:0!important;overflow:hidden!important;
 }
 #fundPayerSeg.fund-picker-grid>.member-choice .member-name{
-  display:inline-block!important;
-  flex:0 0 auto!important;
-  width:auto!important;
-  min-width:0!important;
-  max-width:130px!important;
-  font-size:14px!important;
-  line-height:1.2!important;
-  text-align:left!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  overflow-wrap:normal!important;
+  display:inline-block!important;flex:1 1 auto!important;width:auto!important;
+  min-width:0!important;max-width:100%!important;font-size:13px!important;
+  line-height:1.2!important;text-align:left!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;
 }
 #fundPayerSeg.fund-picker-grid>.joint-fund-choice::before{content:none!important;display:none!important;}
 #fundPayerSeg.fund-picker-grid>.joint-fund-choice .public-moneybag-icon{
-  display:block!important;width:36px!important;height:36px!important;flex:0 0 36px!important;
+  display:block!important;width:34px!important;height:34px!important;flex:0 0 34px!important;
 }
 #fundPayerSeg.fund-picker-grid>.joint-fund-choice .avatar-label{background:#fff4dd!important;}
 #fundPayerSeg.fund-picker-grid>.member-choice.active,
 #fundPayerSeg.fund-picker-grid>.member-choice.selected{font-weight:800!important;}
-/* Hiding names only removes text; it must not change row direction or center the portrait. */
+/* Name-hidden mode preserves equal-width buttons and left-aligned avatar placement. */
 body.hide-trip-member-names #fundPayerSeg.fund-picker-grid>.member-choice{
-  display:inline-flex!important;
-  flex:0 0 auto!important;
-  width:fit-content!important;
-  min-width:52px!important;
-  max-width:60px!important;
-  flex-direction:row!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  gap:0!important;
-  padding:7px!important;
+  display:flex!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:7px!important;padding:7px 8px!important;
 }
 body.hide-trip-member-names #fundPayerSeg.fund-picker-grid>.member-choice .member-name{display:none!important;}
 body.hide-trip-member-names #fundPayerSeg.fund-picker-grid>.member-choice img,
 body.hide-trip-member-names #fundPayerSeg.fund-picker-grid>.member-choice .avatar-label{margin:0!important;}
 @media(max-width:540px){
-  #fundPayerSeg.fund-picker-grid{gap:6px!important;padding-bottom:8px!important;}
-  #fundPayerSeg.fund-picker-grid>.member-choice{min-height:58px!important;padding:6px 8px!important;}
+  #fundPayerSeg.fund-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;padding-bottom:7px!important;}
+  #fundPayerSeg.fund-picker-grid>.member-choice{min-height:56px!important;padding:6px 5px!important;gap:5px!important;}
   #fundPayerSeg.fund-picker-grid>.member-choice img,
-  #fundPayerSeg.fund-picker-grid>.member-choice .avatar-label{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;flex-basis:34px!important;}
-  #fundPayerSeg.fund-picker-grid>.member-choice .member-name{font-size:13px!important;max-width:115px!important;}
-  body.hide-trip-member-names #fundPayerSeg.fund-picker-grid>.member-choice{min-height:52px!important;width:50px!important;min-width:50px!important;max-width:50px!important;padding:6px!important;}
+  #fundPayerSeg.fund-picker-grid>.member-choice .avatar-label{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;flex-basis:32px!important;}
+  #fundPayerSeg.fund-picker-grid>.member-choice .member-name{font-size:12px!important;}
 }
+
+/* Restore v47 appearance in transaction detail and travel overview: circular avatar and standalone text, no capsule around both. */
+.person-chip{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  padding:0!important;box-shadow:none!important;overflow:visible!important;
+}
+.person-chip img,.person-chip .avatar-label,.person-chip .public-purse-avatar{
+  display:inline-flex!important;width:34px!important;height:34px!important;
+  min-width:34px!important;max-width:34px!important;flex:0 0 34px!important;
+  aspect-ratio:1/1!important;object-fit:cover!important;border-radius:50%!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+}
+.person-chip .person-label{
+  display:inline-block!important;max-width:140px!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  font-size:12px!important;font-weight:700!important;
+}
+body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 </style>
 </head>
 <body>
