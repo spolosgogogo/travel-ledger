@@ -390,7 +390,12 @@ async function cloudFetchTrips(){
 async function cloudLoadExpenseMembers(tripId){
  const {data:tm,error}=await sb.from('trip_members').select('user_id,member_role,joined_at').eq('trip_id',tripId).order('joined_at');
  if(error)throw error;
- const uniqueTm=[...new Map((tm||[]).filter(m=>m.user_id).map(m=>[m.user_id,m])).values()];
+ // Normalize UUID keys before deduplication. A member must appear once in every
+ // picker/filter even if the returned rows contain casing/whitespace variants.
+ const uniqueTm=[...new Map((tm||[]).filter(m=>m.user_id).map(m=>{
+  const normalizedId=String(m.user_id).trim().toLowerCase();
+  return [normalizedId,{...m,user_id:normalizedId}];
+ })).values()];
  const ids=[...new Set(uniqueTm.map(m=>m.user_id).filter(Boolean))];
  let profiles=[];
  if(ids.length){const {data,error:pe}=await sb.from('profiles').select('id,display_name,avatar_path,show_display_name,show_avatar').in('id',ids);if(pe)throw pe;profiles=data||[];}
@@ -410,6 +415,12 @@ async function cloudLoadExpenseMembers(tripId){
   if(profile.show_avatar!==false && profile.avatar_path){try{avatarUrl=await cloudProfileAvatarUrl(profile.avatar_path);}catch(_){avatarUrl='';}}
   tripExpenseMembers.push({id:m.user_id,label,ledgerLabel,showDisplayName,showAvatar:profile.show_avatar!==false,avatarUrl,role:m.member_role});
  }
+ // Final guard: normalize and deduplicate the assembled member model by account ID.
+ // All rendered member controls below consume this one canonical list.
+ tripExpenseMembers=[...new Map(tripExpenseMembers.filter(m=>m.id).map(m=>{
+  const normalizedId=String(m.id).trim().toLowerCase();
+  return [normalizedId,{...m,id:normalizedId}];
+ })).values()];
  // Labels are the persisted participant identifiers for this version of the ledger.
  PEOPLE=tripExpenseMembers.map(m=>m.id);
  if(pickerTripId!==tripId){pickerTripId=tripId;expenseParticipants=PEOPLE.slice();payer=PEOPLE[0]||'';fundPayer=PEOPLE[0]||'';overviewPerson='all';officialPayer='all';payerIsPublic=false;participantIsPublic=false;$('payerPublic')?.classList.remove('selected');$('participantPublic')?.classList.remove('selected');}
@@ -521,14 +532,14 @@ const preferredPrimary=currencyCatalog.some(c=>c.code==='JPY')?'JPY':currencyCat
 const preferredSecondary=currencyCatalog.some(c=>c.code==='TWD'&&c.code!==preferredPrimary)?'TWD':currencyCatalog.find(c=>c.code!==preferredPrimary).code;
 currencySelectOptions($('cloudPrimaryCurrency'),preferredPrimary);currencySelectOptions($('cloudSecondaryCurrency'),preferredSecondary);$('cloudSecondaryCurrency').insertAdjacentHTML('afterbegin','<option value="">不設定副幣別</option>');$('cloudSecondaryCurrency').value='';
  $('cloudNewTripName').value='旅行小帳本旅程';$('cloudCreateTripModal').style.display='flex';
-}catch(e){cloudMessage('幣別清單讀取失敗：'+(e.message||String(e)));}};
+}catch(e){const msg='幣別清單讀取失敗：'+(e.message||String(e));cloudMessage(msg);alert(msg);}};
 $('cloudCreateTripCancel').onclick=()=>$('cloudCreateTripModal').style.display='none';
 $('cloudCreateTripConfirm').onclick=async()=>{try{
  const name=$('cloudNewTripName').value.trim(),primaryCurrency=$('cloudPrimaryCurrency').value,secondaryCurrency=$('cloudSecondaryCurrency').value||null;
  if(!name)throw Error('請輸入旅程名稱。');if(!primaryCurrency)throw Error('請選擇主幣別。');if(secondaryCurrency&&primaryCurrency===secondaryCurrency)throw Error('主幣別與副幣別不可相同。');
  const {data,error}=await sb.from('trips').insert({user_id:cloudUser.id,trip_name:name,base_currency:primaryCurrency,secondary_currency:secondaryCurrency}).select('id').single();if(error)throw error;
  $('cloudCreateTripModal').style.display='none';await cloudSetTrip(data.id);$('cloudDrawer').style.display='none';cloudMessage('旅程建立成功。旅程 ID：'+data.id,true);
-}catch(e){cloudMessage(e.message||String(e));}};
+}catch(e){const msg=e.message||String(e);cloudMessage(msg);alert('建立旅程失敗：'+msg);}};
 $('cloudJoinButton').onclick=async()=>{try{const id=$('cloudJoinId').value.trim();if(!id)throw Error('請輸入旅程 UUID。');const {error}=await sb.from('trip_members').insert({trip_id:id,user_id:cloudUser.id});if(error)throw error;await cloudSetTrip(id);$('cloudDrawer').style.display='none';cloudMessage('已加入旅程共編。',true);}catch(e){cloudMessage(e.message||String(e));}};
 $('cloudAdminRefresh').onclick=async()=>{try{if(cloudProfile?.role!=='admin')throw Error('此功能僅限管理員。');const {data,error}=await sb.from('profiles').select('id,display_name,approval_status,account_status,role,created_at').eq('approval_status','pending');if(error)throw error;const box=$('cloudAdminList');box.innerHTML='';if(!data?.length){box.innerHTML='<p style="font-size:13px">目前沒有待核准帳號。若新帳號未出現，請確認 profiles 有建立該帳號且 approval_status = pending。</p>';return;}data.forEach(profile=>{const row=document.createElement('div');row.style.cssText='border:1px solid #ddd;padding:10px;border-radius:10px;margin:8px 0;font-size:12px';row.innerHTML=`<div style="margin-bottom:8px"><strong>${String(profile.display_name||'未設定名稱').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}</strong><br><span style="color:#777">帳號建立日期：${profile.created_at?new Date(profile.created_at).toLocaleDateString('zh-TW'):'未知'}</span></div>`;const approve=document.createElement('button');approve.className='btn';approve.textContent='核准';approve.onclick=async()=>{try{const {error}=await sb.from('profiles').update({approval_status:'approved',account_status:'active'}).eq('id',profile.id);if(error)throw error;row.remove();}catch(e){cloudMessage(e.message||String(e));}};const reject=document.createElement('button');reject.className='btn red';reject.textContent='拒絕';reject.onclick=async()=>{try{const {error}=await sb.from('profiles').update({approval_status:'rejected'}).eq('id',profile.id);if(error)throw error;row.remove();}catch(e){cloudMessage(e.message||String(e));}};row.append(approve,reject);box.appendChild(row);});}catch(e){cloudMessage('後台讀取失敗：'+(e.message||String(e)));}};
 $('cloudAdminAccordion').addEventListener('toggle',()=>{if($('cloudAdminAccordion').open)$('cloudAdminRefresh').click();});
