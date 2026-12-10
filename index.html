@@ -121,6 +121,18 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .type-quick button{min-height:43px}
 .custom-date{margin-top:8px}
 \n
+/* v29: member picker avatar centered in button when names are shown */
+.avatars.picker-grid > .avatar.member-choice{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:6px!important;padding:10px 8px!important;text-align:center!important;min-height:90px!important;
+}
+.avatars.picker-grid > .avatar.member-choice img,
+.avatars.picker-grid > .avatar.member-choice .avatar-label{
+ margin-inline:auto!important;align-self:center!important;
+}
+.avatars.picker-grid > .avatar.member-choice .member-name{
+ flex:0 0 auto!important;width:100%!important;text-align:center!important;
+}
 /* v14 visual normalization: avatar left, readable label right */
 .avatars.picker-grid > .avatar.member-choice{
  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
@@ -698,7 +710,7 @@ $('expenseForm').onsubmit=e=>{
  e.preventDefault();const amount=Number($('eAmount').value),name=$('eName').value.trim(),source=$('source')?.value||'personal',type=$('eType').value.trim();if(!(amount>0)||!name||!type){if(!type){$('customType').classList.remove('hide');$('customType').focus()}return;}
  if(!expenseParticipants.length&&!participantIsPublic){alert('請至少選擇一個費用對象。');return;}
 const record={id:crypto.randomUUID(),date:$('eDate').value,type,name,meal:type==='餐飲'?meal:'',amount,currency:entryCurrency,source:payerIsPublic?'wallet':'split',payer:payerIsPublic?'公費':memberKey(payer),payerId:payerIsPublic?null:memberKey(payer),participants:expenseParticipants.map(memberKey),participantIds:expenseParticipants.map(memberKey),participantIncludesPublic:participantIsPublic,allocation:'equal',owner:'',createdAt:new Date().toISOString()};
- state.expenses.push(clone(record));addOfficial('expense',record);save();$('eName').value='';$('eAmount').value='';render();$('eName').focus();
+ state.expenses.push(clone(record));addOfficial('expense',record);save();alert('記帳已成功送出！');$('eName').value='';$('eAmount').value='';render();$('eName').focus();
 };
 $('fundForm').onsubmit=e=>{
  e.preventDefault();const amount=Number($('fAmount').value);if(!(amount>0))return;const date=$('fDate').value,createdAt=new Date().toISOString();
@@ -756,7 +768,7 @@ function renderOfficialList(){
  const groups={};rows.forEach(e=>{const day=e.data.date||'未設定日期';(groups[day]??=[]).push(e)});
  const days=Object.keys(groups).sort((a,b)=>b.localeCompare(a)),openDay=days.includes(today())?today():days[0];
  $('officialList').innerHTML=`<div class="day-controls"><button class="btn light small-tool" id="expandAllDays" type="button">全部展開</button><button class="btn light small-tool" id="collapseAllDays" type="button">全部收合</button></div>`+days.map(day=>{
-  const entries=groups[day],items=entries.map(entry=>{const d=entry.data,isFund=entry.kind==='fund',mode=isFund?'公費投入':({personal:'個人消費',wallet:'公費支付',advance:'共同費用',reimburse:'替對方代墊'}[d.source]||'消費'),payerLabel=isFund?`投入人 ${avatar(d.payerId||d.payer)}${esc(memberLabel(d.payerId||d.payer))}`:`付款人 ${avatar(expensePayer(d))}${esc(memberLabel(expensePayer(d)))}`,burden=Array.isArray(d.participantIds)&&d.participantIds.length?` · 分攤 ${d.participantIds.map(n=>`${avatar(n)}${esc(memberLabel(n))}`).join('　')}${d.participantIncludesPublic?'　💰公費':''}`:'',mealText=d.meal?` · ${esc(d.meal)}`:'',typeText=isFund?'公費投入':esc(d.type||'未分類');
+  const entries=groups[day].slice().sort((a,b)=>(b.data?.createdAt||'').localeCompare(a.data?.createdAt||'')),items=entries.map(entry=>{const d=entry.data,isFund=entry.kind==='fund',mode=isFund?'公費投入':({personal:'個人消費',wallet:'公費支付',advance:'共同費用',reimburse:'替對方代墊'}[d.source]||'消費'),payerLabel=isFund?`投入人 ${avatar(d.payerId||d.payer)}${esc(memberLabel(d.payerId||d.payer))}`:`付款人 ${avatar(expensePayer(d))}${esc(memberLabel(expensePayer(d)))}`,burden=Array.isArray(d.participantIds)&&d.participantIds.length?` · 分攤 ${d.participantIds.map(n=>`${avatar(n)}${esc(memberLabel(n))}`).join('　')}${d.participantIncludesPublic?'　💰公費':''}`:'',mealText=d.meal?` · ${esc(d.meal)}`:'',typeText=isFund?'公費投入':esc(d.type||'未分類');
    return `<div class="item official-item"><div class="date"><b>${day==='未設定日期'?'—':Number(day.slice(8,10))}</b><small>${day==='未設定日期'?'':Number(day.slice(5,7))+'月'}</small></div><div class="info"><div class="name" title="${esc(isFund?'公費投入':d.name||d.type||'消費')}">${esc(isFund?'公費投入':d.name||d.type||'消費')}</div><div class="meta" title="${esc(typeText+' · '+mode+' · '+(isFund?'投入人':'付款人')+(timeText(entry.createdAt)?' · '+timeText(entry.createdAt):''))}">${typeText} · ${mode} · ${payerLabel}${burden}${mealText}${timeText(entry.createdAt)?' · '+timeText(entry.createdAt):''}</div></div><div class="amt">${fmt(d.amount,d.currency||'JPY')}</div><div class="official-actions"><button class="btn light small-tool" data-edit="${esc(entry.id)}" type="button">編輯</button><button class="btn red small-tool" data-delete="${esc(entry.id)}" type="button">刪除</button></div></div>`;
   }).join('');
   return `<details class="day-group" ${day===openDay?'open':''}><summary>${esc(day)}（${entries.length}筆）</summary><div class="day-items">${items}</div></details>`;
