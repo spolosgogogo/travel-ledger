@@ -1257,3 +1257,59 @@ body.hide-trip-member-names #jointFund .public-moneybag-icon{display:block!impor
  body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund .public-moneybag-icon{width:34px!important;height:34px!important;min-width:34px!important;flex:0 0 34px!important;}
 }
 </style>
+
+<style id="v46-fund-contributor-picker-mirror-payer-layout">
+/* Fund contributors intentionally mirror payer picker (#payerSeg) geometry. */
+.fund-choice-row #fundPayerSeg{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:6px!important;
+  overflow-x:auto!important;width:100%!important;min-width:0!important;
+}
+.fund-choice-row #fundPayerSeg>.fund-member-choice,
+.fund-choice-row #fundPayerSeg>#jointFund{
+  display:flex!important;flex:1 0 auto!important;width:auto!important;
+  min-width:max-content!important;max-width:none!important;box-sizing:border-box!important;
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:8px!important;min-height:64px!important;padding:7px 9px!important;
+  white-space:nowrap!important;overflow:visible!important;border-radius:14px!important;
+}
+.fund-choice-row #fundPayerSeg>.fund-member-choice img,
+.fund-choice-row #fundPayerSeg>.fund-member-choice .avatar-label,
+.fund-choice-row #fundPayerSeg>#jointFund .joint-moneybag,
+.fund-choice-row #fundPayerSeg>#jointFund .public-moneybag-icon{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;
+  flex:0 0 36px!important;aspect-ratio:1/1!important;object-fit:cover!important;
+  border-radius:50%!important;margin:0!important;
+}
+.fund-choice-row #fundPayerSeg>.fund-member-choice .member-name,
+.fund-choice-row #fundPayerSeg>#jointFund>span:not(.joint-moneybag):not(.public-moneybag-icon){
+  display:inline-block!important;flex:0 1 auto!important;width:auto!important;
+  min-width:0!important;max-width:140px!important;font-size:14px!important;
+  line-height:1.2!important;text-align:left!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+}
+/* Hide labels in the same way as payer choices; keep avatar on the left and button compact. */
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice,
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund{
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:8px!important;min-height:56px!important;padding:5px 8px!important;
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;
+}
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice .member-name,
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund>span:not(.joint-moneybag):not(.public-moneybag-icon){
+  display:none!important;
+}
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice img,
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>.fund-member-choice .avatar-label,
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund .joint-moneybag,
+body.hide-trip-member-names .fund-choice-row #fundPayerSeg>#jointFund .public-moneybag-icon{
+  width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;
+  flex:0 0 36px!important;margin:0!important;
+}
+@media(max-width:540px){
+  .fund-choice-row #fundPayerSeg{flex-wrap:nowrap!important;overflow-x:auto!important;align-items:center!important;}
+  .fund-choice-row #fundPayerSeg>.fund-member-choice,
+  .fund-choice-row #fundPayerSeg>#jointFund{flex:0 0 auto!important;min-width:0!important;width:auto!important;max-width:none!important;}
+}
+</style>
