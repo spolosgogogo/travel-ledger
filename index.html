@@ -448,15 +448,22 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 
 
 <style id="travel-ledger-ios-date-vertical-align-fix">
-  /* iOS Safari date text is rendered near the top of the tall native input.
-     Nudge only the rendered value downward; leave the input box and all buttons unchanged. */
+  /* iOS Safari: center only the date value vertically within the date input. */
   @media (max-width: 540px) {
+    #expenseForm input[type="date"],
+    #fundForm input[type="date"] {
+      position: relative;
+    }
     #expenseForm input[type="date"]::-webkit-date-and-time-value,
     #fundForm input[type="date"]::-webkit-date-and-time-value {
-      position: relative;
-      top: 22px;
-      line-height: normal;
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      transform: translateY(-50%);
       display: block;
+      height: auto;
+      line-height: normal;
       text-align: center;
       margin: 0;
     }
