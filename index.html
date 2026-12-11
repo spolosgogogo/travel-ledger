@@ -1155,7 +1155,9 @@ function renderSettlement(){
 function renderOfficialList(){
  const selectedPayer=officialPayer;
  const rows=official().filter(e=>(e.kind==='fund'?overviewCurrencyValue==='JPY':(e.data.currency||'JPY')===overviewCurrencyValue))
-  .filter(e=>selectedPayer==='all'||expensePayer(e.data)===selectedPayer)
+  .filter(e=>selectedPayer==='all'||(e.kind==='fund'
+   ?canonicalAccount(e.data.payerId||e.data.payer)===canonicalAccount(selectedPayer)
+   :(canonicalAccount(expensePayer(e.data))===canonicalAccount(selectedPayer)||expenseParticipantsKeys(e.data).some(n=>canonicalAccount(n)===canonicalAccount(selectedPayer)))))
   .sort((a,b)=>(b.data.date||'').localeCompare(a.data.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
  $('officialCount').textContent=rows.length+' 筆';
  if(!rows.length){$('officialList').innerHTML='<div class="empty">目前沒有此幣別的正式交易紀錄</div>';return}
