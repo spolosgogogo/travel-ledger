@@ -597,7 +597,7 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
  <div class="summary person-summary">
   <div class="stat"><small id="personSpendLabel">旅程總支出（分幣別）</small><strong id="personSpend">¥0</strong></div>
   <div class="stat"><small>個人消費</small><strong id="personOwn">¥0</strong></div>
-  <div class="stat"><small>墊付分攤</small><strong id="personAdvance">¥0</strong></div>
+  <div class="stat"><small>代墊金額</small><strong id="personAdvance">¥0</strong></div>
   <div class="stat" id="personFundStat"><small>公費投入</small><strong id="personFund">¥0</strong></div>
  </div>
  <p class="note">旅費依實際付款人與選取的費用對象平均分攤。</p>
@@ -1123,12 +1123,16 @@ function renderOverview(){
  const cur=overviewCurrencyValue,selected=overviewPerson,s={own:0,shared:0,reimburse:0,fund:0,advanceOutflow:0};
  expenses().filter(x=>(x.currency||'JPY')===cur).forEach(x=>{const amount=Number(x.amount||0),p=expensePayer(x),parts=expenseParticipantsKeys(x);if(!(amount>0))return;
   if(selected==='all'){s.shared+=amount;}else if(parts.includes(selected)){s.own+=amount/parts.length;}
-  // Public-fund payments are not an individual's advance, even in the All view.
-  if(p!=='公費'&&x.source!=='wallet'&&x.source!=='fund'&&(p===selected||selected==='all')){s.advanceOutflow+=amount;}
+  // Advance amount is only the payer's share paid for other participants.
+  // Exclude self-only purchases and public-fund payments.
+  if(p!=='公費'&&x.source!=='wallet'&&x.source!=='fund'&&(p===selected||selected==='all')){
+   const otherParticipants=parts.filter(n=>n!==p);
+   if(parts.length>0)s.advanceOutflow+=amount*(otherParticipants.length/parts.length);
+  }
  });
  if(cur===walletCurrency())funds().forEach(x=>{const who=canonicalAccount(x.payerId||x.payer);if(selected==='all'||who===selected)s.fund+=Number(x.amount||0)});
  const total=s.own+s.shared+s.fund;
- $('personSpendLabel').textContent=(selected==='all'?'旅程總支出':'此成員分攤金額')+'（'+cur+'）';
+ $('personSpendLabel').textContent=(selected==='all'?'旅程總支出':'旅程總支出')+'（'+cur+'）';
  $('personSpend').textContent=fmt(total,cur);$('personOwn').textContent=fmt(s.own,cur);$('personAdvance').textContent=fmt(s.advanceOutflow,cur);
  $('personFundStat').classList.toggle('hide',cur!==walletCurrency());$('personFund').textContent=fmt(s.fund,walletCurrency());
  const count=official().filter(e=>e.kind==='fund'?cur===walletCurrency():(e.data.currency||'JPY')===cur).length;$('archiveCount').textContent=count+' 筆正式紀錄';$('officialCount').textContent=count+' 筆';
