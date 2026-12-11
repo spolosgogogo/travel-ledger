@@ -1151,10 +1151,30 @@ function expensePayer(x){return canonicalAccount(x.payerId||x.payer);}
 function expenseParticipantsKeys(x){let list=Array.isArray(x.participantIds)&&x.participantIds.length?x.participantIds:(Array.isArray(x.participants)?x.participants:[]);if(!list.length){if(x.source==='advance')list=PEOPLE.slice();else if(x.source==='reimburse'&&x.owner)list=[x.owner];else if(x.source==='personal'&&x.payer)list=[x.payer];else if(x.source==='wallet')list=['公費'];}list=list.map(canonicalAccount);if(x.participantIncludesPublic)list.push('公費');return [...new Set(list.filter(n=>[...PEOPLE,'公費'].includes(n)))];}
 function renderSettlement(){
  const settlementCard=$('settlementCard');if(settlementCard)settlementCard.style.display=PEOPLE.length<=1?'none':'';
- const accounts=[...PEOPLE,'公費'],bal=Object.fromEntries(accounts.map(a=>[a,0])),rows=[];
- expenses().filter(x=>(x.currency||'JPY')===overviewCurrencyValue).forEach(x=>{const amount=Number(x.amount||0),payer=expensePayer(x);if(!accounts.includes(payer)||!(amount>0))return;const participants=expenseParticipantsKeys(x);if(!participants.length)return;const share=amount/participants.length;bal[payer]+=amount;participants.forEach(n=>bal[n]-=share);rows.push({name:x.name,payer,participants,share,amount});});
- const debtors=accounts.filter(n=>bal[n]<-0.000001).map(n=>({name:n,amount:-bal[n]})),creditors=accounts.filter(n=>bal[n]>0.000001).map(n=>({name:n,amount:bal[n]})),transfers=[];
- debtors.forEach(d=>creditors.forEach(c=>{if(d.amount<=1e-7||c.amount<=1e-7)return;const v=Math.min(d.amount,c.amount);transfers.push({from:d.name,to:c.name,amount:v});d.amount-=v;c.amount-=v;}));
+ const accounts=[...PEOPLE,'公費'],rows=[],debtMap=new Map();
+ const addDebt=(from,to,amount)=>{
+  if(from===to||!(amount>1e-9))return;
+  const key=JSON.stringify([from,to]),reverseKey=JSON.stringify([to,from]);
+  const reverse=debtMap.get(reverseKey)||0;
+  if(reverse>1e-9){
+   const offset=Math.min(reverse,amount);
+   debtMap.set(reverseKey,reverse-offset);
+   amount-=offset;
+  }
+  if(amount>1e-9)debtMap.set(key,(debtMap.get(key)||0)+amount);
+ };
+ expenses().filter(x=>(x.currency||'JPY')===overviewCurrencyValue).forEach(x=>{
+  const amount=Number(x.amount||0),payer=expensePayer(x);
+  if(!accounts.includes(payer)||!(amount>0))return;
+  const participants=expenseParticipantsKeys(x);
+  if(!participants.length)return;
+  const share=amount/participants.length;
+  participants.forEach(n=>{if(accounts.includes(n)&&n!==payer)addDebt(n,payer,share);});
+  rows.push({name:x.name,payer,participants,share,amount});
+ });
+ const transfers=[...debtMap.entries()].map(([key,amount])=>{
+  const [from,to]=JSON.parse(key);return {from,to,amount};
+ }).filter(t=>t.amount>1e-7);
  const result=transfers.length?transfers.map(t=>`<div class="rowline"><span>${avatar(t.from)} ${esc(memberLabel(t.from))} 應付給 ${avatar(t.to)} ${esc(memberLabel(t.to))}</span><strong>${fmt(t.amount,overviewCurrencyValue)}</strong></div>`).join(''):'<div class="empty">目前個人與公費已平衡，沒有需要支付的款項。</div>';
  const detail=rows.flatMap(r=>r.participants.filter(n=>n!==r.payer).map(n=>`<div class="rowline"><span>${esc(r.name)}　${avatar(n)}${esc(memberLabel(n))} <span style="color:var(--green);font-weight:700">→</span> ${avatar(r.payer)}${esc(memberLabel(r.payer))}</span><strong>${fmt(r.share,overviewCurrencyValue)}</strong></div>`)).join('');
  $('settlement').innerHTML=result+`<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--green);font-weight:750">查看分攤明細</summary>${detail||'<div class="empty">目前沒有分攤紀錄</div>'}</details>`;
