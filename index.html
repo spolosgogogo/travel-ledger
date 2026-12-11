@@ -899,7 +899,7 @@ $('cloudCreateTripCancel').onclick=()=>$('cloudCreateTripModal').style.display='
 $('cloudCreateTripConfirm').onclick=async()=>{try{
  const name=$('cloudNewTripName').value.trim(),primaryCurrency=$('cloudPrimaryCurrency').value,secondaryCurrency=$('cloudSecondaryCurrency').value||null;
  if(!name)throw Error('請輸入旅程名稱。');if(!primaryCurrency)throw Error('請選擇主幣別。');if(secondaryCurrency&&primaryCurrency===secondaryCurrency)throw Error('主幣別與副幣別不可相同。');
- const {data,error}=await sb.from('trips').insert({user_id:cloudUser.id,trip_name:name,base_currency:primaryCurrency,secondary_currency:secondaryCurrency||''}).select('id').single();if(error)throw error;
+ const {data,error}=await sb.from('trips').insert({user_id:cloudUser.id,trip_name:name,base_currency:primaryCurrency,secondary_currency:secondaryCurrency||null}).select('id').single();if(error)throw error;
  $('cloudCreateTripModal').style.display='none';await cloudSetTrip(data.id);$('cloudDrawer').style.display='none';cloudMessage('旅程建立成功。旅程 ID：'+data.id,true);
 }catch(e){const msg=e.message||String(e);cloudMessage(msg);alert('建立旅程失敗：'+msg);}};
 $('cloudJoinButton').onclick=async()=>{try{const id=$('cloudJoinId').value.trim();if(!id)throw Error('請輸入旅程 UUID。');const {error}=await sb.from('trip_members').insert({trip_id:id,user_id:cloudUser.id});if(error)throw error;await cloudSetTrip(id);$('cloudDrawer').style.display='none';cloudMessage('已加入旅程共編。',true);}catch(e){cloudMessage(e.message||String(e));}};
