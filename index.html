@@ -420,23 +420,37 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <style id="travel-ledger-date-mobile-fix">
-  /* Scoped only to the two native date fields; existing button styling is untouched. */
-  #expenseForm > .full, #fundForm > .full { min-width: 0; }
-  #expenseForm .custom-date, #fundForm .custom-date {
-    display: block;
+  /* Date-only scope: constrain the grid item and native date input, without touching buttons. */
+  #expenseForm > .date-field, #fundForm > .date-field {
     width: 100%;
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
   }
+  #expenseForm .date-field > input[type="date"],
+  #fundForm .date-field > input[type="date"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin-inline: 0;
+  }
   @media (max-width: 540px) {
-    #expenseForm .custom-date, #fundForm .custom-date {
-      width: 100%;
-      max-width: 100%;
+    #expenseForm > .date-field, #fundForm > .date-field {
+      grid-column: 1 / -1;
       min-width: 0;
+      overflow: clip;
+    }
+    #expenseForm .date-field > input[type="date"],
+    #fundForm .date-field > input[type="date"] {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      min-inline-size: 0;
       font-size: 16px;
-      padding-left: 8px;
-      padding-right: 8px;
+      padding-inline: 8px;
+      -webkit-appearance: none;
+      appearance: none;
     }
   }
 </style>
@@ -482,7 +496,7 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 <section id="expense" class="panel active">
 <div class="card">
 <form id="expenseForm" class="grid">
-<div class="full"><label>日期</label>
+<div class="full date-field"><label>日期</label>
  <div class="segment three quick-date" id="dateQuick">
   <button type="button" class="active" data-value="today">今天</button>
   <button type="button" data-value="yesterday">昨天</button>
@@ -521,7 +535,7 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 <div class="card"><div class="head"><h2>🎄 共同旅遊錢包</h2><span class="pill">旅程成員共同使用</span></div>
 <div class="summary"><div class="stat"><small id="walletCurrencyLabel">JPY 公費餘額</small><strong id="walletJPY">¥0</strong></div></div>
 <hr><h3>投入公費</h3>
-<form id="fundForm" class="grid"><div class="full"><label>日期</label><div class="segment three quick-date" id="fundDateQuick"><button type="button" class="active" data-value="today">今天</button><button type="button" data-value="yesterday">昨天</button><button type="button" data-value="custom">其它</button></div><input id="fDate" class="custom-date hide" type="date" required></div><div class="full"><label>投入人</label>
+<form id="fundForm" class="grid"><div class="full date-field"><label>日期</label><div class="segment three quick-date" id="fundDateQuick"><button type="button" class="active" data-value="today">今天</button><button type="button" data-value="yesterday">昨天</button><button type="button" data-value="custom">其它</button></div><input id="fDate" class="custom-date hide" type="date" required></div><div class="full"><label>投入人</label>
 <div class="fund-choice-row">
 <div class="avatars picker-grid fund-picker-grid" id="fundPayerSeg">
 <button type="button" class="avatar member-choice public-option joint-fund-choice" id="jointFund" data-value="__joint__" aria-label="共同投入">
