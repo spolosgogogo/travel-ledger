@@ -455,6 +455,29 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
   }
 </style>
 
+
+<style id="travel-ledger-ios-date-vertical-align-fix">
+  /* iOS Safari: vertically center the native date value inside the tall input. */
+  @media (max-width: 540px) {
+    #expenseForm input[type="date"],
+    #fundForm input[type="date"] {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #expenseForm input[type="date"]::-webkit-date-and-time-value,
+    #fundForm input[type="date"]::-webkit-date-and-time-value {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      margin: 0;
+    }
+  }
+</style>
+
 </head>
 <body>
 <div id="cloudCreateTripModal" style="display:none;position:fixed;inset:0;z-index:100001;background:#0006;align-items:center;justify-content:center;padding:16px">
