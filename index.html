@@ -1,10 +1,4 @@
-<!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f8f1e9">
-<title>旅行小帳本 🎄 v1.36 · Supabase 共編雙幣別版</title>
-<style>
+
 :root{--bg:#f8f3ec;--paper:#fffdf9;--ink:#2e3831;--muted:#7b827a;--line:#e9dfd3;--green:#245b43;--green2:#e8f0e8;--red:#a83b3b;--red2:#f8e9e6;--gold:#bd9149;--gold2:#f6eddb;--shadow:0 8px 26px #49351b0c}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#e8f0e7 0,transparent 24rem),radial-gradient(circle at 100% 12%,#f5e8df 0,transparent 20rem),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
 .wrap{max-width:850px;margin:auto;padding:22px 15px 50px}
@@ -410,6 +404,17 @@ body.hide-trip-member-names #fundPayerSeg.fund-picker-grid>.member-choice .avata
 }
 body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 </style>
+
+<style id="v51-mobile-date-fit">
+@media(max-width:540px){
+ .custom-date,input[type=date]{width:100%;max-width:100%;min-width:0;display:block;box-sizing:border-box;}
+ .quick-date{width:100%;max-width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));}
+ .quick-date button{min-width:0;padding-left:3px;padding-right:3px;}
+ #expenseForm .full,#fundForm .full{min-width:0;width:100%;}
+ .grid{min-width:0;}
+ .card{min-width:0;}
+}
+</style>
 </head>
 <body>
 <div id="cloudCreateTripModal" style="display:none;position:fixed;inset:0;z-index:100001;background:#0006;align-items:center;justify-content:center;padding:16px">
@@ -537,7 +542,7 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
  <div class="summary person-summary">
   <div class="stat"><small id="personSpendLabel">旅程總支出（分幣別）</small><strong id="personSpend">¥0</strong></div>
   <div class="stat"><small>個人消費</small><strong id="personOwn">¥0</strong></div>
-  <div class="stat"><small>墊付分攤</small><strong id="personAdvance">¥0</strong></div>
+  <div class="stat"><small>墊付分攤（不含公費）</small><strong id="personAdvance">¥0</strong></div>
   <div class="stat" id="personFundStat"><small>公費投入</small><strong id="personFund">¥0</strong></div>
  </div>
  <p class="note">旅費依實際付款人與選取的費用對象平均分攤。</p>
@@ -741,7 +746,7 @@ async function cloudRefreshShareManager(){
  const share=$('cloudShareSection');const owner=cloudTrip?.user_id===cloudUser.id;share.style.display=(cloudSharePanelOpen&&cloudTripId)?'block':'none';share.classList.toggle('right-expanded',!!(cloudSharePanelOpen&&cloudTripId));
  if(cloudTripId){
   const owner=cloudTrip?.user_id===cloudUser.id;
-  $('cloudShareOwnerTools').style.display=owner?'block':'none';if($('cloudHideMemberNames'))$('cloudHideMemberNames').checked=cloudTrip?.hide_member_names===true;if($('cloudTripRename'))$('cloudTripRename').style.display=owner?'block':'none';
+  $('cloudShareOwnerTools').style.display=owner?'block':'none';if($('cloudHideMemberNames'))$('cloudHideMemberNames').checked=cloudTrip?.hide_member_names===true;if($('cloudTripRename'))$('cloudTripRename').style.display=owner?'block':'none';if($('cloudTripDelete'))$('cloudTripDelete').style.display=owner?'block':'none';
   $('cloudShareTripTitle').textContent=(cloudTrip?.trip_name||'目前旅程')+(owner?'（Owner）':'（Editor）');
   const {data:members,error}=await sb.from('trip_members').select('user_id,member_role,joined_at').eq('trip_id',cloudTripId).order('joined_at');if(error)throw error;
   const uniqueMembers=[...new Map((members||[]).filter(m=>m.user_id).map(m=>[m.user_id,m])).values()];const memberIds=[...new Set(uniqueMembers.map(m=>m.user_id).filter(Boolean))];let memberProfiles=[];if(memberIds.length){const {data:mp,error:me}=await sb.from('profiles').select('id,display_name,avatar_path,show_display_name,show_avatar').in('id',memberIds);if(me)throw me;memberProfiles=mp||[];}const memberProfileMap=new Map(memberProfiles.map(p=>[p.id,p]));
@@ -845,10 +850,16 @@ async function cloudRefreshBellCount(){try{const {count,error}=await sb.from('tr
 // Owner-only trip rename entry within the settings panel.
 const shareCloseBtn=document.createElement('button');shareCloseBtn.id='cloudShareClose';shareCloseBtn.className='btn light';shareCloseBtn.style.cssText='float:right;margin:0 0 8px;padding:5px 8px';shareCloseBtn.textContent='關閉設定';shareCloseBtn.onclick=()=>{cloudSharePanelOpen=false;$('cloudShareSection').style.display='none';$('cloudShareSection').classList.remove('right-expanded');};$('cloudShareSection').prepend(shareCloseBtn);
 const renameBtn=document.createElement('button');renameBtn.id='cloudTripRename';renameBtn.className='btn light';renameBtn.style.cssText='width:100%;margin:8px 0';renameBtn.textContent='✏️ 重新命名旅程';$('cloudShareSection').insertBefore(renameBtn,$('cloudShareOwnerTools'));renameBtn.onclick=async()=>{try{if(cloudTrip?.user_id!==cloudUser.id)throw Error('只有 Owner 可以重新命名旅程。');const next=prompt('輸入新的旅程名稱：',cloudTrip.trip_name||'');if(next===null)return;const name=next.trim();if(!name)throw Error('旅程名稱不可空白。');const {data,error}=await sb.from('trips').update({trip_name:name}).eq('id',cloudTripId).eq('user_id',cloudUser.id).select('id,trip_name,start_date,end_date,base_currency,secondary_currency,hide_member_names,detail_clear_at,user_id,created_at').single();if(error)throw error;cloudTrip=data;await cloudRefreshDrawer();cloudMessage('旅程名稱已更新。',true);}catch(e){cloudMessage(e.message||String(e));}};
+const deleteTripBtn=document.createElement('button');deleteTripBtn.id='cloudTripDelete';deleteTripBtn.className='btn red';deleteTripBtn.style.cssText='width:100%;margin:8px 0';deleteTripBtn.textContent='🗑️ 刪除旅程（Owner）';$('cloudShareSection').insertBefore(deleteTripBtn,$('cloudShareOwnerTools'));deleteTripBtn.onclick=async()=>{try{if(!cloudTrip||cloudTrip.user_id!==cloudUser?.id)throw Error('只有 Owner 可以刪除旅程。');const tripName=cloudTrip.trip_name||'此旅程';if(!confirm(`確定永久刪除「${tripName}」？此操作無法復原。`))return;if(!confirm('再次確認：旅程與其關聯資料將被刪除。確定繼續？'))return;const id=cloudTripId;const {error}=await sb.from('trips').delete().eq('id',id).eq('user_id',cloudUser.id);if(error)throw error;localStorage.removeItem('travel_ledger_trip_id');cloudTrip=null;cloudTripId=null;cloudRecordId=null;cloudChannel=null;await cloudAuthReady({user:cloudUser});cloudMessage('旅程已刪除。',true);}catch(e){cloudMessage(e.message||String(e));}};
 
 // Signup name input is required only for account creation, never for ordinary login.
 $('cloudLogin').addEventListener('click',()=>{$('cloudSignupNameField').style.display='none';});
-$('cloudLogout').onclick=async()=>{if(cloudChannel)await sb.removeChannel(cloudChannel);await sb.auth.signOut();localStorage.removeItem('travel_ledger_trip_id');cloudUser=null;cloudTripId=null;$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';};
+$('cloudLogout').onclick=()=>{
+ // Immediately reset UI/session-facing state so logout cannot remain stuck on the loading gate.
+ const channel=cloudChannel;cloudChannel=null;cloudUser=null;cloudProfile=null;cloudTrip=null;cloudTripId=null;cloudRecordId=null;pickerTripId=null;pickerAuthUserId=null;expenseParticipants=[];payerIsPublic=false;participantIsPublic=false;
+ localStorage.removeItem('travel_ledger_trip_id');setLoginGateMode('login');$('cloudGate').style.display='flex';$('cloudBar').style.display='none';$('cloudDrawer').style.display='none';cloudMessage('已登出。',true);
+ if(channel)sb.removeChannel(channel).catch(()=>{});sb.auth.signOut().then(({error})=>{if(error)cloudMessage('已返回登入頁，但登出同步失敗：'+error.message);}).catch(e=>cloudMessage(e.message||String(e)));
+};
 
 const fmt=(n,c)=>c==='JPY'?'¥'+Number(n||0).toLocaleString('ja-JP',{maximumFractionDigits:0}):'NT$'+Number(n||0).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -989,7 +1000,7 @@ function renderOverview(){
  const cur=overviewCurrencyValue,selected=overviewPerson,s={own:0,shared:0,reimburse:0,fund:0,advanceOutflow:0};
  expenses().filter(x=>(x.currency||'JPY')===cur).forEach(x=>{const amount=Number(x.amount||0),p=expensePayer(x),parts=expenseParticipantsKeys(x);if(!(amount>0))return;
   if(selected==='all'){s.shared+=amount;}else if(parts.includes(selected)){s.own+=amount/parts.length;}
-  if(p===selected||selected==='all'){s.advanceOutflow+=amount;}
+  if((p===selected||selected==='all')&&p!=='公費'&&x.source!=='wallet'&&x.source!=='fund'){s.advanceOutflow+=amount;}
  });
  if(cur===walletCurrency())funds().forEach(x=>{const who=canonicalAccount(x.payerId||x.payer);if(selected==='all'||who===selected)s.fund+=Number(x.amount||0)});
  const total=s.own+s.shared+s.fund;
@@ -1100,19 +1111,18 @@ function renderAudit(){
 }
 function renderDetailList(){
  const filter=$('filter');
- const typeSet=new Set();
- official().forEach(e=>{if(e.kind==='fund')typeSet.add('__fund__');else typeSet.add(String(e.data?.type||'未分類'))});
- state.expenses.forEach(x=>typeSet.add(String(x.type||'未分類')));
- state.funds.forEach(()=>typeSet.add('__fund__'));
  const current=filter.value||'all';
+ const clearAt=cloudTrip?.detail_clear_at?new Date(cloudTrip.detail_clear_at).getTime():0;
+ const visibleRecords=[
+  ...state.expenses.map(x=>({data:x,type:String(x.type||'未分類'),fund:false})),
+  ...state.funds.map(x=>({data:x,type:'__fund__',fund:true}))
+ ].filter(r=>!clearAt||new Date(r.data?.createdAt||0).getTime()>clearAt);
+ // Filter dropdown values are derived only from records that remain visible in this list.
+ const typeSet=new Set(visibleRecords.map(r=>r.type));
  const options=[...typeSet].sort((a,b)=>a==='__fund__'?-1:b==='__fund__'?1:a.localeCompare(b,'zh-Hant'));
  filter.innerHTML='<option value="all">全部紀錄</option>'+options.map(v=>`<option value="${esc(v)}">${v==='__fund__'?'公費投入':esc(v)}</option>`).join('');
  filter.value=options.includes(current)||current==='all'?current:'all';
- const clearAt=cloudTrip?.detail_clear_at?new Date(cloudTrip.detail_clear_at).getTime():0;
- const records=[
-  ...state.expenses.map(x=>({data:x,type:String(x.type||'未分類'),fund:false})),
-  ...state.funds.map(x=>({data:x,type:'__fund__',fund:true}))
- ].filter(r=>(!clearAt||new Date(r.data?.createdAt||0).getTime()>clearAt)&&(filter.value==='all'||r.type===filter.value));
+ const records=visibleRecords.filter(r=>filter.value==='all'||r.type===filter.value);
  const groups={};records.forEach(r=>{const day=r.data.date||'未設定日期';(groups[day]??=[]).push(r)});
  const days=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
  const body=days.map((day,i)=>{
