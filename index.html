@@ -304,6 +304,13 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important}bo
 .person-chip{display:inline-flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:6px!important;min-width:0!important;max-width:100%!important;}
 .people-chips{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;min-width:0!important;max-width:100%!important;}
 
+
+/* v54: responsibility costs display avatar + name + amount horizontally; current user first */
+.people-chips.responsibility-chips{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;}
+.responsibility-chip{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;white-space:nowrap!important;padding:4px 8px!important;}
+.responsibility-chip img,.responsibility-chip .avatar-label{width:28px!important;height:28px!important;flex:0 0 28px!important;margin:0!important;object-fit:cover!important;}
+.responsibility-chip .person-label{display:inline!important;white-space:nowrap!important;}
+.responsibility-chip strong{font-size:12px!important;margin-left:2px!important;}
 </style>
 <style>
 #cloudShareSection.right-expanded{display:block!important;position:fixed!important;z-index:100002!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;width:min(420px,90vw)!important;height:100dvh!important;box-sizing:border-box!important;overflow:auto!important;padding:20px!important;background:#fffdf9!important;border-left:1px solid #e7ded3!important;box-shadow:-8px 0 28px #0002!important;margin:0!important;}
@@ -1170,7 +1177,8 @@ function renderOfficialList(){
    const participantKeys=expenseParticipantsKeys(d);
    const participantChips=participantKeys.map(n=>`<span class="person-chip">${avatar(n)}<span class="person-label">${esc(memberLabel(n))}</span></span>`).join('');
    const shareAmount=participantKeys.length?Number(d.amount||0)/participantKeys.length:0;
-   const responsibilityMarkup=!isFund&&participantKeys.length?`<div class="detail-line"><b>應承擔費用</b><div class="people-chips">${participantKeys.map(n=>`<span class="person-chip"><span class="person-label">${esc(memberLabel(n))}：${fmt(shareAmount,d.currency||'JPY')}</span></span>`).join('')}</div></div>`:'';
+   const responsibilityOrder=participantKeys.slice().sort((a,b)=>{const aSelf=memberById(a)?.user_id===cloudUser?.id||memberByLabel(a)?.user_id===cloudUser?.id;const bSelf=memberById(b)?.user_id===cloudUser?.id||memberByLabel(b)?.user_id===cloudUser?.id;return Number(bSelf)-Number(aSelf);});
+   const responsibilityMarkup=!isFund&&responsibilityOrder.length?`<div class="detail-line"><b>應承擔費用</b><div class="people-chips responsibility-chips">${responsibilityOrder.map(n=>`<span class="person-chip responsibility-chip">${avatar(n)}<span class="person-label">${esc(memberLabel(n))}</span><strong>${fmt(shareAmount,d.currency||'JPY')}</strong></span>`).join('')}</div></div>`:'';
    const dateTime=`${esc(d.date||'未設定日期')}${timeText(entry.createdAt)?' '+esc(timeText(entry.createdAt)):''}`;
    return `<details class="official-transaction"><summary><div class="compact-summary official-compact"><div class="compact-copy"><div class="compact-name" title="${esc(isFund?'公費投入':d.name||d.type||'消費')}">${esc(isFund?'公費投入':d.name||d.type||'消費')}</div><div class="compact-meta">${typeText}${!isFund&&d.meal?`／${esc(d.meal)}`:''} · ${dateTime}</div></div><div class="compact-amount">${fmt(d.amount,d.currency||'JPY')}</div><span class="compact-chevron transaction-chevron">⌄</span></div></summary><div class="transaction-expanded"><div class="detail-line"><b>${isFund?'投入人':'付款人'}</b>${payerChip}</div>${!isFund?`<div class="detail-line"><b>分攤對象</b><div class="people-chips">${participantChips||'未設定'}</div></div>${responsibilityMarkup}`:''}${mealText?`<div class="detail-line"><b>用餐時段</b><span>${esc(d.meal)}</span></div>`:''}<div class="detail-line"><b>類型</b><span>${typeText}</span></div><div class="detail-line"><b>建立時間</b><span>${esc(timeText(entry.createdAt)||'—')}</span></div><div class="official-actions"><button class="btn light small-tool" data-edit="${esc(entry.id)}" type="button">編輯</button><button class="btn red small-tool" data-delete="${esc(entry.id)}" type="button">刪除</button></div></div></details>`;
   }).join('');
