@@ -410,15 +410,6 @@ body.hide-trip-member-names #fundPayerSeg.fund-picker-grid>.member-choice .avata
 }
 body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 </style>
-
-<!-- Travel Ledger PWA metadata: manifest and icons are served from the same folder. -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="旅行小帳本">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <style id="travel-ledger-date-mobile-fix">
   /* Date-only scope: constrain the grid item and native date input, without touching buttons. */
   #expenseForm > .date-field, #fundForm > .date-field {
@@ -457,21 +448,15 @@ body.hide-trip-member-names .person-chip .person-label{display:none!important;}
 
 
 <style id="travel-ledger-ios-date-vertical-align-fix">
-  /* iOS Safari: vertically center the native date value inside the tall input. */
+  /* iOS Safari date text is rendered near the top of the tall native input.
+     Nudge only the rendered value downward; leave the input box and all buttons unchanged. */
   @media (max-width: 540px) {
-    #expenseForm input[type="date"],
-    #fundForm input[type="date"] {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-    }
     #expenseForm input[type="date"]::-webkit-date-and-time-value,
     #fundForm input[type="date"]::-webkit-date-and-time-value {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
+      position: relative;
+      top: 22px;
+      line-height: normal;
+      display: block;
       text-align: center;
       margin: 0;
     }
